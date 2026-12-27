@@ -433,6 +433,26 @@ public static class SettingsCatalog
             (settings, value) => UserSettingsEditor.With(settings, glazeTaskManagerEnabled: AsBool(value)),
             []),
 
+        new(
+            "taskManagerWidth", SwitcherPageId,
+            "Ширина окна диспетчера задач",
+            "Применяется при следующем открытии диспетчера Glaze с учётом масштаба экрана.",
+            ["диспетчер", "размер", "ширина", "taskmgr"], SettingKind.Range,
+            settings => (double)settings.TaskManagerWidth,
+            (settings, value) => UserSettingsEditor.With(settings, taskManagerWidth: (int)Math.Round(AsDouble(value))),
+            [], Minimum: UserSettings.MinTaskManagerWidth, Maximum: UserSettings.MaxTaskManagerWidth,
+            Step: 10, Unit: " DIP", IsEnabledBy: "glazeTaskManagerEnabled"),
+
+        new(
+            "taskManagerHeight", SwitcherPageId,
+            "Высота окна диспетчера задач",
+            "Применяется при следующем открытии диспетчера Glaze. Окно ограничено рабочей областью экрана.",
+            ["диспетчер", "размер", "высота", "taskmgr"], SettingKind.Range,
+            settings => (double)settings.TaskManagerHeight,
+            (settings, value) => UserSettingsEditor.With(settings, taskManagerHeight: (int)Math.Round(AsDouble(value))),
+            [], Minimum: UserSettings.MinTaskManagerHeight, Maximum: UserSettings.MaxTaskManagerHeight,
+            Step: 10, Unit: " DIP", IsEnabledBy: "glazeTaskManagerEnabled"),
+
         // Переключение приложений (Alt+Tab в стиле macOS).
         new(
             "altTabSwitcherEnabled",

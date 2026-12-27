@@ -72,7 +72,7 @@ public static class UserSettingsEditor
         bool clearStartMenuPosition = false, bool? overviewDesktopDrag = null, bool? edgeDesktopDrag = null,
         bool? overviewHints = null, StartMenuEdge? startMenuEdge = null,
         bool? topBarMatte = null, bool? dockMatte = null, bool? startMenuMatte = null, bool? dockGroupsEdgeOverWindows = null,
-        bool? glazeTaskManagerEnabled = null)
+        bool? glazeTaskManagerEnabled = null, int? taskManagerWidth = null, int? taskManagerHeight = null)
     {
         ArgumentNullException.ThrowIfNull(source);
 
@@ -112,6 +112,8 @@ public static class UserSettingsEditor
             glazeDesktopLayerEnabled: glazeDesktopLayerEnabled ?? source.GlazeDesktopLayerEnabled,
             altTabSwitcherEnabled: altTabSwitcherEnabled ?? source.AltTabSwitcherEnabled,
             glazeTaskManagerEnabled: glazeTaskManagerEnabled ?? source.GlazeTaskManagerEnabled,
+            taskManagerWidth: taskManagerWidth ?? source.TaskManagerWidth,
+            taskManagerHeight: taskManagerHeight ?? source.TaskManagerHeight,
             altTabPanelDelayMs: altTabPanelDelayMs ?? source.AltTabPanelDelayMs,
             altTabRestoreMinimized: altTabRestoreMinimized ?? source.AltTabRestoreMinimized,
             dockSizePercent: dockSizePercent ?? source.DockSizePercent,

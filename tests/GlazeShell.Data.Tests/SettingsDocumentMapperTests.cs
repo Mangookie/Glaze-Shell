@@ -9,6 +9,19 @@ namespace GlazeShell.Data.Tests;
 public sealed class SettingsDocumentMapperTests
 {
     [TestMethod]
+    public void TaskManagerSizeRoundTripsAndDefaultsForOlderDocuments()
+    {
+        var document = SettingsDocument.FromSettings(new UserSettings(taskManagerWidth: 1340, taskManagerHeight: 840));
+        Assert.IsTrue(SettingsDocumentMapper.TryMap(document, out var saved, out _));
+        Assert.AreEqual(1340, saved!.TaskManagerWidth);
+        Assert.AreEqual(840, saved.TaskManagerHeight);
+        document.TaskManagerWidth = document.TaskManagerHeight = null;
+        Assert.IsTrue(SettingsDocumentMapper.TryMap(document, out var legacy, out _));
+        Assert.AreEqual(1150, legacy!.TaskManagerWidth);
+        Assert.AreEqual(740, legacy.TaskManagerHeight);
+    }
+
+    [TestMethod]
     public void SystemTaskManagerPreferenceRoundTrips()
     {
         var document = SettingsDocument.FromSettings(new UserSettings(glazeTaskManagerEnabled: false));

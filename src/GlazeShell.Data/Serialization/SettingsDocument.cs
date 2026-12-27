@@ -156,6 +156,8 @@ public sealed class SettingsDocument
     /// </summary>
     public bool? AltTabSwitcherEnabled { get; set; }
     public bool? GlazeTaskManagerEnabled { get; set; }
+    public int? TaskManagerWidth { get; set; }
+    public int? TaskManagerHeight { get; set; }
 
     /// <summary>Задержка появления панели переключателя в миллисекундах (0–300).</summary>
     public int? AltTabPanelDelayMs { get; set; }
@@ -235,6 +237,8 @@ public sealed class SettingsDocument
             GlazeDesktopLayerEnabled = settings.GlazeDesktopLayerEnabled,
             AltTabSwitcherEnabled = settings.AltTabSwitcherEnabled,
             GlazeTaskManagerEnabled = settings.GlazeTaskManagerEnabled,
+            TaskManagerWidth = settings.TaskManagerWidth,
+            TaskManagerHeight = settings.TaskManagerHeight,
             AltTabPanelDelayMs = settings.AltTabPanelDelayMs,
             AltTabRestoreMinimized = settings.AltTabRestoreMinimized,
             MonitorNames = settings.MonitorNames.Count == 0
@@ -376,7 +380,9 @@ public static class SettingsDocumentMapper
             dockGroupsEdgeOverWindows: document.DockGroupsEdgeOverWindows ?? false,
             hideGroupedDesktopIcons: document.HideGroupedDesktopIcons ?? false,
             dockAppGroups: ReadDockGroups(document.DockAppGroups),
-            glazeTaskManagerEnabled: document.GlazeTaskManagerEnabled ?? true);
+            glazeTaskManagerEnabled: document.GlazeTaskManagerEnabled ?? true,
+            taskManagerWidth: document.TaskManagerWidth ?? UserSettings.DefaultTaskManagerWidth,
+            taskManagerHeight: document.TaskManagerHeight ?? UserSettings.DefaultTaskManagerHeight);
         diagnostics = Array.Empty<string>();
         return true;
     }

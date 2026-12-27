@@ -8,6 +8,20 @@ namespace GlazeShell.Core.Tests;
 public sealed class UserSettingsTests
 {
     [TestMethod]
+    public void TaskManagerSizeIsIndependentAndBounded()
+    {
+        var rows = SettingsCatalog.ForPage(SettingsCatalog.SwitcherPageId);
+        var width = rows.Single(s => s.Id == "taskManagerWidth");
+        var height = rows.Single(s => s.Id == "taskManagerHeight");
+        var settings = height.Write(width.Write(UserSettings.CreateDefault(), 1280d), 800d);
+        settings = UserSettingsEditor.With(settings, glazeTaskManagerEnabled: false);
+        Assert.AreEqual(1280, settings.TaskManagerWidth);
+        Assert.AreEqual(800, settings.TaskManagerHeight);
+        Assert.AreEqual(UserSettings.MinTaskManagerWidth, width.Write(settings, -1d).TaskManagerWidth);
+        Assert.AreEqual(UserSettings.MaxTaskManagerHeight, height.Write(settings, 9999d).TaskManagerHeight);
+    }
+
+    [TestMethod]
     public void TaskManagerChoiceSurvivesAppearanceChange()
     {
         var initial = UserSettings.CreateDefault();

@@ -18,6 +18,42 @@ use std::{
 };
 include!(concat!(env!("OUT_DIR"), "/palette.rs"));
 const TITLE: &str = "Glaze • Диспетчер задач";
+
+fn window_size(settings: &serde_json::Value, available: [f32; 2]) -> ([f32; 2], [f32; 2]) {
+    let dimension = |name: &str, default: i64, min: i64, max: i64, limit: f32| {
+        let value = settings[name].as_i64().unwrap_or(default).clamp(min, max);
+        ((value as f32).min(limit), (min as f32).min(limit))
+    };
+    let (w, min_w) = dimension("taskManagerWidth", 1150, 940, 2560, available[0]);
+    let (h, min_h) = dimension("taskManagerHeight", 740, 620, 1440, available[1]);
+    ([w, h], [min_w, min_h])
+}
+
+fn launch_bounds() -> ([f32; 2], [f32; 2]) {
+    use windows_sys::Win32::{Foundation::RECT, UI::WindowsAndMessaging::*};
+    let settings = std::env::var_os("LOCALAPPDATA")
+        .and_then(|root| {
+            std::fs::read(std::path::PathBuf::from(root).join("GlazeShell/settings.json")).ok()
+        })
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or_default();
+    let mut available = [2560., 1440.];
+    unsafe {
+        let mut area = std::mem::zeroed::<RECT>();
+        let mut frame = std::mem::zeroed::<RECT>();
+        if SystemParametersInfoW(SPI_GETWORKAREA, 0, (&mut area as *mut RECT).cast(), 0) != 0
+            && AdjustWindowRectEx(&mut frame, WS_OVERLAPPEDWINDOW, 0, 0) != 0
+        {
+            let width = area.right - area.left - (frame.right - frame.left);
+            let height = area.bottom - area.top - (frame.bottom - frame.top);
+            if width > 0 && height > 0 {
+                available = [width as f32, height as f32];
+            }
+        }
+    }
+    window_size(&settings, available)
+}
+
 fn main() -> eframe::Result<()> {
     use windows_sys::Win32::UI::WindowsAndMessaging::*;
     unsafe {
@@ -49,12 +85,13 @@ fn main() -> eframe::Result<()> {
             .unwrap();
     let logo =
         ColorImage::from_rgba_unmultiplied([icon.width as usize, icon.height as usize], &icon.rgba);
+    let (size, minimum) = launch_bounds();
     let options = eframe::NativeOptions {
         viewport: ViewportBuilder::default()
             .with_icon(icon)
             .with_transparent(true)
-            .with_inner_size([1150., 740.])
-            .with_min_inner_size([940., 665.]),
+            .with_inner_size(size)
+            .with_min_inner_size(minimum),
         ..Default::default()
     };
     eframe::run_native(
@@ -88,7 +125,11 @@ fn main() -> eframe::Result<()> {
                 .families
                 .insert(FontFamily::Name("Semibold".into()), bold);
             ctx.set_fonts(fonts);
-            let logo = ctx.load_texture("Glaze", logo, TextureOptions::LINEAR);
+            let logo = ctx.load_texture(
+                "Glaze",
+                logo,
+                TextureOptions::LINEAR.with_mipmap_mode(Some(TextureFilter::Linear)),
+            );
             let icons = icons::Icons::new(ctx.clone());
             let _ = repaint.set(ctx);
             Ok(Box::new(Tasks {
@@ -843,19 +884,10 @@ impl eframe::App for Tasks {
                         }
                     }
                 }
-                ui.add_space((ui.available_height() - 84.).max(8.));
+                ui.add_space((ui.available_height() - 40.).max(4.));
                 ui.separator();
                 ui.add_space(8.);
                 ui.checkbox(&mut self.paused, "Пауза отображения");
-                ui.add_space(12.);
-                if ui.button("Открыть Taskmgr ↗").clicked() {
-                    if let Some(root) = std::env::var_os("SystemRoot") {
-                        let _ = std::process::Command::new(
-                            std::path::PathBuf::from(root).join("System32/Taskmgr.exe"),
-                        )
-                        .spawn();
-                    }
-                }
             });
         CentralPanel::default().frame(panel).show(ctx, |ui| {
             glint(ui.painter(), ui.max_rect().expand(16.));
@@ -883,6 +915,19 @@ impl eframe::App for Tasks {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn launch_size_respects_preferences_and_work_area() {
+        let area = [1920., 1020.];
+        assert_eq!(window_size(&serde_json::Value::Null, area).0, [1150., 740.]);
+        let pref = serde_json::json!({"taskManagerWidth":1300,"taskManagerHeight":860});
+        assert_eq!(window_size(&pref, area).0, [1300., 860.]);
+        assert_eq!(
+            window_size(&pref, [900., 600.]),
+            ([900., 600.], [900., 600.])
+        );
+        let invalid = serde_json::json!({"taskManagerWidth":-1,"taskManagerHeight":9999});
+        assert_eq!(window_size(&invalid, area).0, [940., 1020.]);
+    }
     #[test]
     fn owned_process_actions() {
         use std::os::windows::process::CommandExt;

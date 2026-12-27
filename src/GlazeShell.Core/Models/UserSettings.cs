@@ -80,6 +80,13 @@ public sealed record UserSettings
 
     private static readonly IReadOnlyList<string> EmptyExplorerFavorites = Array.Empty<string>();
 
+    public const int DefaultTaskManagerWidth = 1150;
+    public const int DefaultTaskManagerHeight = 740;
+    public const int MinTaskManagerWidth = 940;
+    public const int MinTaskManagerHeight = 620;
+    public const int MaxTaskManagerWidth = 2560;
+    public const int MaxTaskManagerHeight = 1440;
+
     public UserSettings(
         bool startWithWindows = false,
         bool minimizeToTray = false,
@@ -123,7 +130,8 @@ public sealed record UserSettings
         bool overviewHints = false, StartMenuEdge startMenuEdge = StartMenuEdge.Right,
         bool topBarMatte = true, bool dockMatte = true, bool startMenuMatte = true, bool dockMonochromeIcons = false,
         bool dockGroupsEnabled = false, bool hideGroupedDesktopIcons = false, IReadOnlyList<DockAppGroup>? dockAppGroups = null,
-        bool dockGroupsEdgeOverWindows = false, bool glazeTaskManagerEnabled = true)
+        bool dockGroupsEdgeOverWindows = false, bool glazeTaskManagerEnabled = true,
+        int taskManagerWidth = DefaultTaskManagerWidth, int taskManagerHeight = DefaultTaskManagerHeight)
     {
         Language = ModelValidation.Required(language, nameof(language));
         ActiveThemeId = ModelValidation.Optional(activeThemeId, nameof(activeThemeId));
@@ -171,6 +179,8 @@ public sealed record UserSettings
         GlazeDesktopLayerEnabled = glazeDesktopLayerEnabled;
         AltTabSwitcherEnabled = altTabSwitcherEnabled;
         GlazeTaskManagerEnabled = glazeTaskManagerEnabled;
+        TaskManagerWidth = Math.Clamp(taskManagerWidth, MinTaskManagerWidth, MaxTaskManagerWidth);
+        TaskManagerHeight = Math.Clamp(taskManagerHeight, MinTaskManagerHeight, MaxTaskManagerHeight);
         AltTabPanelDelayMs = NormalizeAltTabPanelDelay(altTabPanelDelayMs);
         AltTabRestoreMinimized = altTabRestoreMinimized;
         StartWithWindows = startWithWindows;
@@ -390,6 +400,8 @@ public sealed record UserSettings
     /// </summary>
     public bool AltTabSwitcherEnabled { get; }
     public bool GlazeTaskManagerEnabled { get; }
+    public int TaskManagerWidth { get; }
+    public int TaskManagerHeight { get; }
 
     /// <summary>
     /// Задержка показа панели переключателя в миллисекундах (0–300). Быстрое нажатие и
