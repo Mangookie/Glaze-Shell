@@ -408,6 +408,44 @@ public partial class App : Application
         }
 
         // Настройки Glaze Shell (I1): создаются лениво и переиспользуются, чтобы не плодить окна.
+        var tasksPath = System.IO.Path.Combine(AppContext.BaseDirectory, "glaze-tasks.exe");
+        async Task OpenTasksAsync()
+        {
+            try
+            {
+                if (launcher.GlazeTaskManagerEnabled && System.IO.File.Exists(tasksPath))
+                {
+                    using var child = System.Diagnostics.Process.Start(tasksPath);
+                    if (child is not null)
+                    {
+                        using var timeout = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(5));
+                        try
+                        {
+                            await child.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+                            if (child.ExitCode == 0) return;
+                        }
+                        catch (OperationCanceledException) when (timeout.IsCancellationRequested)
+                        {
+                            if (!child.HasExited && child.MainWindowHandle != IntPtr.Zero && child.Responding) return;
+                        }
+                    }
+                }
+            }
+            catch (Exception exception)
+            {
+                _logger.Write(GlazeLogLevel.Warning, "Tasks", "Cannot start Glaze Task Manager.", exception);
+            }
+
+            try
+            {
+                System.Diagnostics.Process.Start(System.IO.Path.Combine(Environment.SystemDirectory, "Taskmgr.exe"))?.Dispose();
+            }
+            catch (Exception exception)
+            {
+                _logger.Write(GlazeLogLevel.Error, "Tasks", "System Task Manager launch failed.", exception);
+            }
+        }
+
         void OpenSettings()
         {
             if (_settingsWindow is null)
@@ -716,7 +754,9 @@ public partial class App : Application
 
         void ApplySystemMenuReplacement(bool enabled, bool taskbarReplaced, bool replaceTaskView)
         {
-            if (!enabled && !replaceTaskView)
+            var useTasks = settingsManager.GetSettings().GlazeTaskManagerEnabled && System.IO.File.Exists(tasksPath);
+            launcher.GlazeTaskManagerEnabled = useTasks;
+            if (!enabled && !replaceTaskView && !useTasks)
             {
                 _winKeyInterceptor?.Dispose();
                 _winKeyInterceptor = null;
@@ -726,6 +766,7 @@ public partial class App : Application
                 var interceptor = new WindowsKeyInterceptor(
                     exception => _logger.Write(GlazeLogLevel.Error, "WinKey", "The Windows key handler failed.", exception));
                 interceptor.Pressed += OnWindowsKeyPressed;
+                interceptor.TaskManagerPressed += (_, _) => { _ = Task.Run(OpenTasksAsync); };
                 interceptor.GesturePressed += OnWindowsKeyGesture;
                 interceptor.DesktopTogglePressed += ToggleDesktopRequested;
                 interceptor.TaskViewPressed += (_, _) => RunOnUiThread(() => _appSwitcher?.ToggleTaskView());
@@ -741,6 +782,7 @@ public partial class App : Application
                 }
             }
 
+            if (_winKeyInterceptor is not null) _winKeyInterceptor.TaskManagerEnabled = useTasks;
             _winKeyInterceptor?.SetEnabled(enabled, taskbarReplaced, replaceTaskView);
             if (!enabled)
             {
@@ -899,6 +941,7 @@ public partial class App : Application
         {
             window.TrayAvailable = true;
             _trayIcon.OpenRequested += (_, _) => window.ShowFromTray();
+            _trayIcon.TasksRequested += (_, _) => { _ = Task.Run(OpenTasksAsync); };
             _trayIcon.SettingsRequested += (_, _) => window.DispatcherQueue.TryEnqueue(OpenSettings);
             _trayIcon.ExitRequested += (_, _) => window.CloseForExit();
             _trayIcon.UiRecoveryRequested += (_, _) => RestoreWindowsUi("the command line");

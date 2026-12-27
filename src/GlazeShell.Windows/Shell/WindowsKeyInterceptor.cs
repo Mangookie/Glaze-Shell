@@ -75,6 +75,14 @@ public sealed class WindowsKeyInterceptor : IDisposable
 
     public event EventHandler? DesktopTogglePressed;
     public event EventHandler? TaskViewPressed;
+    public event EventHandler? TaskManagerPressed;
+    private volatile bool _taskManagerEnabled;
+    public bool TaskManagerEnabled
+    {
+        get => _taskManagerEnabled;
+        set => _taskManagerEnabled = value;
+    }
+    private bool _taskManagerHeld;
     public event Action<int>? TaskViewTabPressed;
 
     public void SetTaskViewNavigationWindow(nint hwnd) => Volatile.Write(ref _taskViewNavigationWindow, hwnd);
@@ -179,7 +187,7 @@ public sealed class WindowsKeyInterceptor : IDisposable
 
     private nint OnKeyboardEvent(int code, nint wParam, nint lParam)
     {
-        if (code < 0 || (!_enabled && !_replaceTaskView) || Volatile.Read(ref _disposed) != 0)
+        if (code < 0 || (!_enabled && !_replaceTaskView && !TaskManagerEnabled && !_taskManagerHeld) || Volatile.Read(ref _disposed) != 0)
         {
             return User32.CallNextHookEx(_hook, code, wParam, lParam);
         }
@@ -200,6 +208,10 @@ public sealed class WindowsKeyInterceptor : IDisposable
     private nint HandleKeyboardEvent(nint wParam, nint lParam)
     {
         var input = Marshal.PtrToStructure<User32.KeyboardInput>(lParam);
+        if (!_enabled && !_replaceTaskView && input.VkCode != 0x1B)
+        {
+            return User32.CallNextHookEx(_hook, 0, wParam, lParam);
+        }
 
         // Пропускаем только собственное синтетическое нажатие Win (метка ExtraInfo).
         // Остальной ввод, включая помеченный LLKHF_INJECTED, обрабатываем: жест тачпада
@@ -218,6 +230,22 @@ public sealed class WindowsKeyInterceptor : IDisposable
         }
 
         var isWin = input.VkCode is User32.VkLeftWindows or User32.VkRightWindows;
+        if (input.VkCode == 0x1B && TaskManagerPressed is not null)
+        {
+            if (_taskManagerHeld)
+            {
+                if (isUp) _taskManagerHeld = false;
+                return User32.LlhcBlocked;
+            }
+
+            if (TaskManagerEnabled && isDown && !_winHeld && User32.GetAsyncKeyState(0x11) < 0 &&
+                User32.GetAsyncKeyState(User32.VkShift) < 0 && User32.GetAsyncKeyState(User32.VkMenu) >= 0)
+            {
+                TaskManagerPressed.Invoke(this, EventArgs.Empty);
+                _taskManagerHeld = true;
+                return User32.LlhcBlocked;
+            }
+        }
 
         if (isWin && isDown)
         {

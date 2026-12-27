@@ -34,9 +34,9 @@ public static class SettingsImpacts
         if (materialChanged || before.StartMenuTransparency != after.StartMenuTransparency || before.StartMenuMatte != after.StartMenuMatte)
             result |= SettingsImpact.StartMaterial;
         if ((before.TopBarEnabled, before.DockEnabled, before.DockReplacesTaskbar, before.GlazeDesktopLayerEnabled,
-                before.AltTabSwitcherEnabled, before.EdgeDesktopDrag, before.SafeModeEnabled) !=
+                before.AltTabSwitcherEnabled, before.EdgeDesktopDrag, before.SafeModeEnabled, before.GlazeTaskManagerEnabled) !=
             (after.TopBarEnabled, after.DockEnabled, after.DockReplacesTaskbar, after.GlazeDesktopLayerEnabled,
-                after.AltTabSwitcherEnabled, after.EdgeDesktopDrag, after.SafeModeEnabled))
+                after.AltTabSwitcherEnabled, after.EdgeDesktopDrag, after.SafeModeEnabled, after.GlazeTaskManagerEnabled))
             result |= SettingsImpact.ShellIntegration;
         if (HideDesktopIcons(before) != HideDesktopIcons(after)) result |= SettingsImpact.DesktopIcons;
         if ((before.SystemAppearanceEnabled, before.GlazeWallpaperEnabled, before.TransparencyEnabled) !=

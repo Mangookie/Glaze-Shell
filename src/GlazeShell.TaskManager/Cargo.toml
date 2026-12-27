@@ -1,0 +1,15 @@
+[package]
+name = "glaze-tasks"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[dependencies]
+windows-sys = { version = "0.59", features = ["Win32_System_Threading", "Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_System_Registry", "Win32_System_Performance", "Win32_Graphics_Dwm", "Win32_UI_Controls", "Win32_System_Services", "Win32_System_RestartManager", "Win32_Graphics_Gdi", "Win32_UI_Shell"] }
+eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow"] }
+sysinfo = "0.33"
+serde_json = "1"
+raw-window-handle = "0.6"
+
+[profile.release]
+opt-level = 2

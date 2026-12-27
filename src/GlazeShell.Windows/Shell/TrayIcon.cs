@@ -48,6 +48,7 @@ public sealed class TrayIcon : IDisposable
     private const int OpenCommand = 1;
     private const int SettingsCommand = 2;
     private const int ExitCommand = 3;
+    private const int TasksCommand = 4;
 
     private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(2);
 
@@ -78,6 +79,7 @@ public sealed class TrayIcon : IDisposable
 
     /// <summary>Просьба открыть настройки.</summary>
     public event EventHandler? SettingsRequested;
+    public event EventHandler? TasksRequested;
 
     /// <summary>Просьба завершить приложение (пункт меню «Выход»).</summary>
     public event EventHandler? ExitRequested;
@@ -308,6 +310,7 @@ public sealed class TrayIcon : IDisposable
         try
         {
             _ = User32.AppendMenuW(menu, User32.MfString, OpenCommand, "Открыть Glaze Shell");
+            _ = User32.AppendMenuW(menu, User32.MfString, TasksCommand, "Диспетчер задач");
             _ = User32.AppendMenuW(menu, User32.MfString, SettingsCommand, "Настройки");
             _ = User32.AppendMenuW(menu, User32.MfSeparator, 0, null);
             _ = User32.AppendMenuW(menu, User32.MfString, ExitCommand, "Выход");
@@ -331,6 +334,9 @@ public sealed class TrayIcon : IDisposable
             {
                 case OpenCommand:
                     Raise(OpenRequested);
+                    break;
+                case TasksCommand:
+                    Raise(TasksRequested);
                     break;
                 case SettingsCommand:
                     Raise(SettingsRequested);

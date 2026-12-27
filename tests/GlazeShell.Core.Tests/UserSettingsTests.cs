@@ -8,6 +8,17 @@ namespace GlazeShell.Core.Tests;
 public sealed class UserSettingsTests
 {
     [TestMethod]
+    public void TaskManagerChoiceSurvivesAppearanceChange()
+    {
+        var initial = UserSettings.CreateDefault();
+        var item = SettingsCatalog.Search("taskmgr").Single(s => s.Id == "glazeTaskManagerEnabled");
+        var changed = item.Write(initial, false);
+        Assert.IsTrue(initial.GlazeTaskManagerEnabled);
+        Assert.IsTrue(SettingsImpacts.Between(initial, changed).HasFlag(SettingsImpact.ShellIntegration));
+        Assert.IsFalse(UserSettingsEditor.With(changed, accentId: "cobalt").GlazeTaskManagerEnabled);
+    }
+
+    [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
     public void ResumingGlazeShowsPanelsWhenBothWereTurnedOff(bool safeMode)

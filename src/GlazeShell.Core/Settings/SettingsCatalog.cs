@@ -422,6 +422,17 @@ public static class SettingsCatalog
             (settings, value) => UserSettingsEditor.With(settings, glanceAppIcons: AsBool(value)),
             []),
 
+        new(
+            "glazeTaskManagerEnabled",
+            SwitcherPageId,
+            "Диспетчер задач Glaze",
+            "Открывать Glaze по Ctrl+Shift+Esc, из трея и при запуске диспетчера через Glaze. Выключите, чтобы вернуть диспетчер Windows. Ctrl+Alt+Del и команда taskmgr в Windows всегда открывают системный диспетчер.",
+            ["taskmgr", "ctrl", "shift", "esc", "диспетчер задач", "процессы", "windows"],
+            SettingKind.Toggle,
+            settings => settings.GlazeTaskManagerEnabled,
+            (settings, value) => UserSettingsEditor.With(settings, glazeTaskManagerEnabled: AsBool(value)),
+            []),
+
         // Переключение приложений (Alt+Tab в стиле macOS).
         new(
             "altTabSwitcherEnabled",

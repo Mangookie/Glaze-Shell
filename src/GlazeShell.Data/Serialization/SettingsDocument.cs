@@ -155,6 +155,7 @@ public sealed class SettingsDocument
     /// значения в старом документе означает включённое поведение.
     /// </summary>
     public bool? AltTabSwitcherEnabled { get; set; }
+    public bool? GlazeTaskManagerEnabled { get; set; }
 
     /// <summary>Задержка появления панели переключателя в миллисекундах (0–300).</summary>
     public int? AltTabPanelDelayMs { get; set; }
@@ -233,6 +234,7 @@ public sealed class SettingsDocument
             GlazeWallpaperEnabled = settings.GlazeWallpaperEnabled,
             GlazeDesktopLayerEnabled = settings.GlazeDesktopLayerEnabled,
             AltTabSwitcherEnabled = settings.AltTabSwitcherEnabled,
+            GlazeTaskManagerEnabled = settings.GlazeTaskManagerEnabled,
             AltTabPanelDelayMs = settings.AltTabPanelDelayMs,
             AltTabRestoreMinimized = settings.AltTabRestoreMinimized,
             MonitorNames = settings.MonitorNames.Count == 0
@@ -373,7 +375,8 @@ public static class SettingsDocumentMapper
             dockGroupsEnabled: document.DockGroupsEnabled ?? false,
             dockGroupsEdgeOverWindows: document.DockGroupsEdgeOverWindows ?? false,
             hideGroupedDesktopIcons: document.HideGroupedDesktopIcons ?? false,
-            dockAppGroups: ReadDockGroups(document.DockAppGroups));
+            dockAppGroups: ReadDockGroups(document.DockAppGroups),
+            glazeTaskManagerEnabled: document.GlazeTaskManagerEnabled ?? true);
         diagnostics = Array.Empty<string>();
         return true;
     }

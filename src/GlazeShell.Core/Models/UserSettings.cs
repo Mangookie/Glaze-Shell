@@ -123,7 +123,7 @@ public sealed record UserSettings
         bool overviewHints = false, StartMenuEdge startMenuEdge = StartMenuEdge.Right,
         bool topBarMatte = true, bool dockMatte = true, bool startMenuMatte = true, bool dockMonochromeIcons = false,
         bool dockGroupsEnabled = false, bool hideGroupedDesktopIcons = false, IReadOnlyList<DockAppGroup>? dockAppGroups = null,
-        bool dockGroupsEdgeOverWindows = false)
+        bool dockGroupsEdgeOverWindows = false, bool glazeTaskManagerEnabled = true)
     {
         Language = ModelValidation.Required(language, nameof(language));
         ActiveThemeId = ModelValidation.Optional(activeThemeId, nameof(activeThemeId));
@@ -170,6 +170,7 @@ public sealed record UserSettings
         GlazeWallpaperEnabled = glazeWallpaperEnabled;
         GlazeDesktopLayerEnabled = glazeDesktopLayerEnabled;
         AltTabSwitcherEnabled = altTabSwitcherEnabled;
+        GlazeTaskManagerEnabled = glazeTaskManagerEnabled;
         AltTabPanelDelayMs = NormalizeAltTabPanelDelay(altTabPanelDelayMs);
         AltTabRestoreMinimized = altTabRestoreMinimized;
         StartWithWindows = startWithWindows;
@@ -388,6 +389,7 @@ public sealed record UserSettings
     /// Alt активирует выбранное. По умолчанию включено.
     /// </summary>
     public bool AltTabSwitcherEnabled { get; }
+    public bool GlazeTaskManagerEnabled { get; }
 
     /// <summary>
     /// Задержка показа панели переключателя в миллисекундах (0–300). Быстрое нажатие и

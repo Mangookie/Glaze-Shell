@@ -401,6 +401,48 @@ public sealed class ThemeApplicator
         TopBarGlassOpacity = CorePalette.PanelGlassAlphaFor(topBarTransparency, topBarMatte);
         HighContrast = accessibility.HighContrast;
         ReduceMotion = accessibility.ReduceMotion;
+        PublishTaskPalette(coreTheme, palette);
+    }
+
+    private (GlazeShell.Core.Theming.GlazeTheme Theme, SystemAccessibilityPalette System, bool Contrast,
+        bool Motion, bool Glass, byte Opacity)? _lastTaskPalette;
+
+    private void PublishTaskPalette(GlazeShell.Core.Theming.GlazeTheme theme, SystemAccessibilityPalette system)
+    {
+        var state = (theme, system, HighContrast, ReduceMotion, TransparencyEnabled, TopBarGlassOpacity);
+        if (_lastTaskPalette == state) return;
+        try
+        {
+            var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GlazeShell");
+            Directory.CreateDirectory(root);
+            var path = Path.Combine(root, "task-palette.json");
+            var temporary = path + ".tmp";
+            using (var stream = File.Create(temporary))
+            using (var json = new System.Text.Json.Utf8JsonWriter(stream))
+            {
+                void ColorToken(string name, GlazeColor color) =>
+                    json.WriteNumber(name, color.R << 16 | color.G << 8 | color.B);
+                json.WriteStartObject();
+                json.WriteString("themeMode", theme.IsLight ? "light" : "dark");
+                json.WriteBoolean("transparencyEnabled", TransparencyEnabled && !HighContrast);
+                json.WriteBoolean("reduceMotion", ReduceMotion);
+                json.WriteNumber("opacity", CorePalette.ReadingPanelAlpha(TopBarGlassOpacity));
+                ColorToken("background", HighContrast ? ToCore(ToColor(system.Background)) : theme.Background);
+                ColorToken("surface", HighContrast ? ToCore(ToColor(system.Surface)) : theme.Surface);
+                ColorToken("elevated", HighContrast ? ToCore(ToColor(system.Surface)) : theme.Elevated);
+                ColorToken("primary", HighContrast ? ToCore(ToColor(system.Foreground)) : theme.TextPrimary);
+                ColorToken("secondary", HighContrast ? ToCore(ToColor(system.SurfaceText)) : theme.TextSecondary);
+                ColorToken("accent", HighContrast ? ToCore(ToColor(system.Highlight)) : theme.DefaultAccent);
+                ColorToken("ink", HighContrast ? ToCore(ToColor(system.Foreground)) : theme.AccentForeground);
+                json.WriteEndObject();
+            }
+            File.Move(temporary, path, overwrite: true);
+            _lastTaskPalette = state;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            System.Diagnostics.Debug.WriteLine(ex.Message);
+        }
     }
 
     /// <summary>

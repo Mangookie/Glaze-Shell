@@ -388,9 +388,22 @@ public sealed class WindowsApplicationLauncher : IApplicationLauncher
         }
     }
 
-    private static ApplicationLaunchResult LaunchWin32(Application application, bool requestedMinimized)
+    private volatile bool _glazeTaskManagerEnabled;
+    public bool GlazeTaskManagerEnabled
+    {
+        get => _glazeTaskManagerEnabled;
+        set => _glazeTaskManagerEnabled = value;
+    }
+
+    private ApplicationLaunchResult LaunchWin32(Application application, bool requestedMinimized)
     {
         var executablePath = application.ExecutablePath!;
+        if (GlazeTaskManagerEnabled && string.IsNullOrWhiteSpace(application.Arguments) &&
+            string.Equals(executablePath, Path.Combine(Environment.SystemDirectory, "Taskmgr.exe"), StringComparison.OrdinalIgnoreCase))
+        {
+            var manager = Path.Combine(AppContext.BaseDirectory, "glaze-tasks.exe");
+            if (File.Exists(manager)) executablePath = manager;
+        }
 
         try
         {

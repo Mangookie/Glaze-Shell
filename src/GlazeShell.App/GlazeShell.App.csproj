@@ -35,4 +35,8 @@
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup Condition="Exists('..\GlazeShell.TaskManager\target\release\glaze-tasks.exe')">
+    <Content Include="..\GlazeShell.TaskManager\target\release\glaze-tasks.exe" Link="glaze-tasks.exe"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

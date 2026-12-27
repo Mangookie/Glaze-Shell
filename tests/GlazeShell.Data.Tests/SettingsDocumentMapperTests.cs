@@ -9,6 +9,17 @@ namespace GlazeShell.Data.Tests;
 public sealed class SettingsDocumentMapperTests
 {
     [TestMethod]
+    public void SystemTaskManagerPreferenceRoundTrips()
+    {
+        var document = SettingsDocument.FromSettings(new UserSettings(glazeTaskManagerEnabled: false));
+        Assert.IsTrue(SettingsDocumentMapper.TryMap(document, out var saved, out _));
+        Assert.IsFalse(saved!.GlazeTaskManagerEnabled);
+        document.GlazeTaskManagerEnabled = null;
+        Assert.IsTrue(SettingsDocumentMapper.TryMap(document, out var legacy, out _));
+        Assert.IsTrue(legacy!.GlazeTaskManagerEnabled);
+    }
+
+    [TestMethod]
     public void MonochromeDockIconsRoundTrip()
     {
         var document = SettingsDocument.FromSettings(

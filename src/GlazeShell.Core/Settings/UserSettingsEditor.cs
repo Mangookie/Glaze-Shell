@@ -71,7 +71,8 @@ public static class UserSettingsEditor
         StartMenuPosition? startMenuPosition = null,
         bool clearStartMenuPosition = false, bool? overviewDesktopDrag = null, bool? edgeDesktopDrag = null,
         bool? overviewHints = null, StartMenuEdge? startMenuEdge = null,
-        bool? topBarMatte = null, bool? dockMatte = null, bool? startMenuMatte = null, bool? dockGroupsEdgeOverWindows = null)
+        bool? topBarMatte = null, bool? dockMatte = null, bool? startMenuMatte = null, bool? dockGroupsEdgeOverWindows = null,
+        bool? glazeTaskManagerEnabled = null)
     {
         ArgumentNullException.ThrowIfNull(source);
 
@@ -110,6 +111,7 @@ public static class UserSettingsEditor
             glazeWallpaperEnabled: glazeWallpaperEnabled ?? source.GlazeWallpaperEnabled,
             glazeDesktopLayerEnabled: glazeDesktopLayerEnabled ?? source.GlazeDesktopLayerEnabled,
             altTabSwitcherEnabled: altTabSwitcherEnabled ?? source.AltTabSwitcherEnabled,
+            glazeTaskManagerEnabled: glazeTaskManagerEnabled ?? source.GlazeTaskManagerEnabled,
             altTabPanelDelayMs: altTabPanelDelayMs ?? source.AltTabPanelDelayMs,
             altTabRestoreMinimized: altTabRestoreMinimized ?? source.AltTabRestoreMinimized,
             dockSizePercent: dockSizePercent ?? source.DockSizePercent,
