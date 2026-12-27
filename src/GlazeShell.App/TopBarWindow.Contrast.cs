@@ -7,9 +7,7 @@ namespace GlazeShell.App;
 public sealed partial class TopBarWindow
 {
     private GlassBackdrop? _barUnderlay;
-    private bool? _barLightTone;
     private long _nextBarSample;
-    private long _barToneCandidateSince;
 
     private void ObserveBarUnderlay()
     {
@@ -37,27 +35,8 @@ public sealed partial class TopBarWindow
         var sampled = ScreenLuminance.Sample(_screenLeft + xInset, y, width, height);
         if (sampled is not { } sample) return;
 
-        var light = TopBarMaterial.PickLight(false, _barLightTone, sample.Average.RelativeLuminance);
-        if (_barLightTone is { } previous && previous != light)
-        {
-            // A single bright/dark frame during an animation is not a new theme.
-            if (_barToneCandidateSince == 0)
-            {
-                _barToneCandidateSince = now;
-                _nextBarSample = now + 145;
-                return;
-            }
-            if (now - _barToneCandidateSince < 120) return;
-        }
-        else if (_barUnderlay is { } prior && prior.SimilarTo(sample))
-        {
-            _barToneCandidateSince = 0;
-            return;
-        }
-
-        _barToneCandidateSince = 0;
+        if (_barUnderlay is { } prior && prior.SimilarTo(sample)) return;
         _barUnderlay = sample;
-        _barLightTone = light;
         QueueGlassTextRefresh();
     }
 }

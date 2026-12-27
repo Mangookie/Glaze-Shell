@@ -12,11 +12,13 @@ public static class WindowActivationHandoff
 
 public sealed class WindowLandingStability(bool wasMinimized)
 {
-    private readonly TimeSpan _stableFor = TimeSpan.FromMilliseconds(wasMinimized ? 200 : 120);
+    private TimeSpan _stableFor = TimeSpan.FromMilliseconds(wasMinimized ? 200 : 48);
     private TimeSpan? _activeSince;
 
     public bool CanReveal(bool active, TimeSpan elapsed)
     {
+        if (!active && _activeSince.HasValue && !wasMinimized)
+            _stableFor = TimeSpan.FromMilliseconds(120);
         _activeSince = active ? _activeSince ?? elapsed : null;
         return elapsed >= TimeSpan.FromMilliseconds(520) ||
             (_activeSince is { } since && elapsed - since >= _stableFor);

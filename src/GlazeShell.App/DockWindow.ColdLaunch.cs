@@ -1,10 +1,7 @@
-using System.Diagnostics;
 using GlazeShell.Core.Discovery;
 using GlazeShell.Core.Display;
-using GlazeShell.Core.Models;
 using GlazeShell.Windows.Switching;
 using GlazeShell.Windows.WindowManagement;
-using Microsoft.UI.Xaml.Controls;
 
 namespace GlazeShell.App;
 
@@ -12,20 +9,39 @@ public sealed partial class DockWindow
 {
     private Task<DockTransitionFrame?>? _minimizedGenieCapture;
 
-    private Task<bool> TryAnimateNewDownloadsAsync(Border tile, WindowInfo window) =>
-        TryAnimateDockRestoreAsync(FindGenieTile(window) ?? tile, window);
+    private readonly Dictionary<string, PixelRect> _launchBounds = new(StringComparer.Ordinal);
 
-    private Task<ApplicationLaunchResult> LaunchWithDockMotionAsync(Border tile, Func<Task<ApplicationLaunchResult>> launch)
+    private async Task<ApplicationLaunchResult> LaunchWithDockMotionAsync(string key,
+        Func<Task<ApplicationLaunchResult>> launch)
     {
+        var monitor = _monitorTarget.Target;
+        var work = monitor?.WorkingArea ?? monitor?.Bounds;
+        if (!CanAnimateDockGenie || _dockMinimizeAnimating || work is null) return await launch();
+
+        var area = new System.Drawing.Rectangle(work.X, work.Y, work.Width, work.Height);
+        var bounds = _launchBounds.TryGetValue(key, out var saved)
+            ? new System.Drawing.Rectangle(saved.X, saved.Y, saved.Width, saved.Height) : default;
+        if (!area.IntersectsWith(bounds) || (long)bounds.Width * bounds.Height > WindowGenieMotion.MaximumPixels)
+        {
+            var width = Math.Min((int)(960 * _deviceScale), area.Width * 3 / 4);
+            var height = Math.Min((int)(640 * _deviceScale), area.Height * 3 / 4);
+            bounds = new System.Drawing.Rectangle(area.X + (area.Width - width) / 2,
+                area.Y + (area.Height - height) / 2, width, height);
+        }
+
+        PlayWindowMotion(0, 0, null, bounds, opening: true);
+        var layer = _closeMotionLayer;
+        var started = false;
         try
         {
-            if (CanAnimateDockGenie && tile.IsLoaded) PlayPress(tile, launching: true);
+            var result = await launch();
+            started = result.Started;
+            return result;
         }
-        catch (Exception exception) when (exception is not OutOfMemoryException and not StackOverflowException)
+        finally
         {
-            Trace.WriteLine($"GlazeShell.Dock: launch cue skipped. {exception.GetType().Name}");
+            if (!started && layer is not null && ReferenceEquals(layer, _closeMotionLayer)) StopNativeCloseMotion();
         }
-        return launch();
     }
 
     private DockTransitionFrame CreateColdGenieFrame(PixelRect bounds)
@@ -52,6 +68,6 @@ public sealed partial class DockWindow
                 return null;
             }
         });
-        return await Task.WhenAny(capture, Task.Delay(95)) == capture ? await capture : null;
+        return await Task.WhenAny(capture, Task.Delay(55)) == capture ? await capture : null;
     }
 }

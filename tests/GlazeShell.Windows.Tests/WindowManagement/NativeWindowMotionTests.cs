@@ -58,6 +58,8 @@ public sealed class NativeWindowMotionTests
         Assert.IsTrue(SpinWait.SpinUntil(() => User32.IsIconic(sample.Handle) &&
             User32.IsWindowVisible(sample.Handle), TimeSpan.FromSeconds(2)));
         Assert.IsFalse(NativeWindowMotion.TryQueueDockMinimize(identity));
+        Assert.IsFalse(NativeWindowMotion.RequiresSystemRestore(identity));
+        Assert.IsTrue(NativeWindowMotion.RequiresSystemRestore(identity with { ThreadId = identity.ThreadId + 1 }));
 
         // An iconic window must not be treated as activated, even if a restore is about to be queued.
         Assert.IsFalse(NativeWindowMotion.IsDockRestoreComplete(identity));
@@ -73,6 +75,46 @@ public sealed class NativeWindowMotionTests
         Assert.IsFalse(NativeWindowMotion.TryQueueDockRestore(identity, out _));
         Assert.AreEqual(maximized, User32.IsZoomed(sample.Handle));
         Assert.IsTrue(identity.Exists);
+    }
+
+    [TestMethod]
+    public void IsolatedMinimizeCanStartWhenTheRealWindowIsHiddenBeforeItBecomesIconic()
+    {
+        using var sample = new Win32TestWindow("Glaze Genie hidden handoff");
+        var identity = PreviewWindowIdentity.Read(sample.Handle);
+        Assert.IsFalse(NativeWindowMotion.IsMinimizeVisualReady(identity, isolated: true));
+        Assert.IsTrue(User32.ShowWindowAsync(sample.Handle, User32.SwHide));
+        Assert.IsTrue(SpinWait.SpinUntil(() => !User32.IsWindowVisible(sample.Handle), TimeSpan.FromSeconds(2)));
+        Assert.IsTrue(NativeWindowMotion.IsMinimizeVisualReady(identity, isolated: true));
+        Assert.IsFalse(NativeWindowMotion.IsMinimizeVisualReady(identity, isolated: false));
+        Assert.IsFalse(NativeWindowMotion.IsMinimizeVisualReady(identity with { ThreadId = identity.ThreadId + 1 },
+            isolated: true));
+        Assert.IsTrue(User32.ShowWindowAsync(sample.Handle, 7));
+        Assert.IsTrue(SpinWait.SpinUntil(() => User32.IsIconic(sample.Handle), TimeSpan.FromSeconds(2)));
+        Assert.IsTrue(NativeWindowMotion.IsMinimizeVisualReady(identity, isolated: true));
+        Assert.IsTrue(NativeWindowMotion.IsMinimizeVisualReady(identity, isolated: false));
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void SystemRestoreUsesOneNativeRequestAndPreservesMaximizedState(bool maximized)
+    {
+        using var sample = new Win32TestWindow("Glaze system restore test");
+        var identity = PreviewWindowIdentity.Read(sample.Handle);
+        if (maximized)
+        {
+            Assert.IsTrue(User32.ShowWindowAsync(sample.Handle, User32.SwMaximize));
+            Assert.IsTrue(SpinWait.SpinUntil(() => User32.IsZoomed(sample.Handle), TimeSpan.FromSeconds(2)));
+        }
+        Assert.IsTrue(NativeWindowMotion.TryQueueDockMinimize(identity));
+        Assert.IsTrue(SpinWait.SpinUntil(() => User32.IsIconic(sample.Handle), TimeSpan.FromSeconds(2)));
+        Assert.IsFalse(NativeWindowMotion.TryQueueSystemRestore(identity with { ThreadId = identity.ThreadId + 1 }));
+        Assert.IsTrue(NativeWindowMotion.TryQueueSystemRestore(identity));
+        Assert.IsTrue(SpinWait.SpinUntil(() => !User32.IsIconic(sample.Handle) && User32.IsWindowVisible(sample.Handle),
+            TimeSpan.FromSeconds(2)));
+        Assert.AreEqual(maximized, User32.IsZoomed(sample.Handle));
+        Assert.IsFalse(NativeWindowMotion.TryQueueSystemRestore(identity));
     }
 
     [TestMethod]

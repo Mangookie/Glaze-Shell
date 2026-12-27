@@ -27,6 +27,16 @@ public static class NativeWindowMotion
         return false;
     }
 
+    public static bool RequiresSystemRestore(PreviewWindowIdentity window)
+    {
+        var placement = new WindowPlacement { Length = (uint)Marshal.SizeOf<WindowPlacement>() };
+        return !window.Exists || !User32.GetWindowPlacement(window.Handle, ref placement);
+    }
+
+    public static bool TryQueueSystemRestore(PreviewWindowIdentity window) =>
+        window.Exists && User32.IsIconic(window.Handle) && !User32.IsHungAppWindow(window.Handle) &&
+        User32.ShowWindowAsync(window.Handle, User32.SwRestore);
+
     public static bool TryQueueDockRestore(PreviewWindowIdentity window, out bool nativeAnimationMayPlay)
     {
         nativeAnimationMayPlay = false;
@@ -42,6 +52,9 @@ public static class NativeWindowMotion
         nativeAnimationMayPlay = maximize && MinimizeAndRestoreEnabled();
         return window.Exists && User32.ShowWindowAsync(hwnd, maximize ? User32.SwMaximize : 4);
     }
+
+    public static bool IsMinimizeVisualReady(PreviewWindowIdentity window, bool isolated) =>
+        window.Exists && (User32.IsIconic(window.Handle) || (isolated && !User32.IsWindowVisible(window.Handle)));
 
     public static bool IsDockRestoreComplete(PreviewWindowIdentity window) =>
         window.Exists && DesktopThumbnail.CanUseLiveSource(window.Handle) &&
@@ -83,6 +96,7 @@ public static class NativeWindowMotion
         PreviewWindowIdentity result = default;
         User32.EnumWindows((hwnd, _) =>
         {
+            if (User32.GetWindowThreadProcessId(hwnd, out var owner) == 0 || owner != processId) return true;
             var identity = PreviewWindowIdentity.Read(hwnd);
             const int caption = 0x00C00000;
             const int appWindow = 0x00040000;

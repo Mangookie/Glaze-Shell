@@ -141,7 +141,6 @@ public sealed class ThemeApplicator
 
     internal byte TopBarGlassOpacity { get; private set; } = CorePalette.PanelGlassAlphaFor(UserSettings.DefaultTopBarTransparency, true);
 
-    internal byte DockGlassOpacity { get; private set; } = CorePalette.PanelGlassAlphaFor(UserSettings.DefaultDockTransparency, true);
 
     /// <summary>
     /// Действует ли режим высокой контрастности: стекло отключено, цвета системные.
@@ -166,7 +165,7 @@ public sealed class ThemeApplicator
     /// </param>
     public void ApplyFromSettings(FrameworkElement root, FrameworkElement? panel, PanelSurface surface = PanelSurface.TopBar,
         GlassBackdrop? backdropSample = null, bool? popupGlassAvailable = null,
-        GlassBackdrop? barUnderlay = null, bool? barLightTone = null)
+        GlassBackdrop? barUnderlay = null)
     {
         var settings = _settings.GetSettings();
         var system = SystemAccessibilityProvider.GetInfo();
@@ -177,7 +176,7 @@ public sealed class ThemeApplicator
 
         Apply(root, panel, settings.ThemeMode, settings.AccentId, settings.BaseColorId, settings.TransparencyEnabled, settings.TopBarTransparency, settings.DockTransparency, settings.StartMenuTransparency,
             settings.TopBarMatte, settings.DockMatte, settings.StartMenuMatte, accessibility, system.Palette,
-            surface, backdropSample, popupGlassAvailable, barUnderlay, barLightTone);
+            surface, backdropSample, popupGlassAvailable, barUnderlay);
     }
 
     /// <summary>
@@ -246,7 +245,7 @@ public sealed class ThemeApplicator
         SystemAccessibilityPalette palette,
         PanelSurface surface = PanelSurface.TopBar,
         GlassBackdrop? backdropSample = null,
-        bool? popupGlassAvailable = null, GlassBackdrop? barUnderlay = null, bool? barLightTone = null)
+        bool? popupGlassAvailable = null, GlassBackdrop? barUnderlay = null)
     {
         var light = ThemeModeResolver.Resolve(mode, SystemUsesLightTheme()) == ThemeMode.Light;
 
@@ -340,10 +339,7 @@ public sealed class ThemeApplicator
                 if (!barGlassAvailable) barSample = null;
                 var barLuminance = barGlassAvailable
                     ? barSample?.Average.RelativeLuminance ?? DesktopWallpaper.Luminance : null;
-                var lightBar = barGlassAvailable
-                    ? barLightTone ?? TopBarMaterial.PickLight(coreTheme.IsLight, null, barLuminance)
-                    : coreTheme.IsLight;
-                var barTheme = lightBar == coreTheme.IsLight ? coreTheme : CorePalette.Create(lightBar, baseColorId, accentId, 0);
+                var barTheme = TopBarMaterial.PanelTheme(coreTheme, barSample);
                 var barColor = TopBarMaterial.Backing(barTheme, topBarTransparency, topBarMatte, barGlassAvailable);
                 SetLocalBrush(root, TopBarGlassKey, ToColor(barColor));
                 var behindPills = barSample?.Under(barColor);
@@ -352,7 +348,7 @@ public sealed class ThemeApplicator
                 var clearPillAlpha = GlazePalette.SurfaceAlphaFor(topBarTransparency);
                 var pillAlpha = !barGlassAvailable ? byte.MaxValue :
                     topBarMatte ? (byte)(clearPillAlpha + (255 - clearPillAlpha) / 7) : clearPillAlpha;
-                var pillBase = pillTheme with { Glass = CorePalette.InsetSurface(pillTheme) };
+                var pillBase = pillTheme with { Glass = TopBarMaterial.Pill(pillTheme) };
                 var pillPaint = behindPills?.Resolve(pillBase, pillAlpha) ??
                     CorePalette.ResolveReadingSurface(pillBase, pillAlpha, luminance, compactPopup: false);
                 pillBrush.Color = ToColor(pillPaint.Theme.Glass.WithAlpha(pillPaint.Opacity));
@@ -403,7 +399,6 @@ public sealed class ThemeApplicator
         DockTransparency = dockTransparency;
         StartMenuTransparency = startMenuTransparency;
         TopBarGlassOpacity = CorePalette.PanelGlassAlphaFor(topBarTransparency, topBarMatte);
-        DockGlassOpacity = CorePalette.PanelGlassAlphaFor(dockTransparency, dockMatte);
         HighContrast = accessibility.HighContrast;
         ReduceMotion = accessibility.ReduceMotion;
     }
@@ -720,7 +715,7 @@ public sealed class ThemeApplicator
         return (GlazePalette.InsetSurface(inset), colors.TextPrimary, colors.TextSecondary, colors.Border, colors.AccentForeground);
     }
 
-    internal Color ApplyDockContrast(FrameworkElement root, bool? lightBackdrop, GlassBackdrop? sample)
+    internal Color ApplyDockContrast(FrameworkElement root, GlassBackdrop? sample, out byte opacity)
     {
         var settings = _settings.GetSettings();
         var system = SystemAccessibilityProvider.GetInfo();
@@ -731,16 +726,17 @@ public sealed class ThemeApplicator
             var accent = ToColor(system.Palette.Highlight);
             var theme = GlazePalette.FromCore(CorePalette.Create(false, settings.BaseColorId, settings.AccentId, 0));
             root.RequestedTheme = ElementTheme.Default;
+            opacity = byte.MaxValue;
             SetDockResources(background, foreground, foreground, accent);
             ApplyLocalTheme(root, theme, background, true, foreground, foreground);
             return background;
         }
 
-        var light = lightBackdrop ?? (ThemeModeResolver.Resolve(settings.ThemeMode, SystemUsesLightTheme()) == ThemeMode.Light);
+        var light = ThemeModeResolver.Resolve(settings.ThemeMode, SystemUsesLightTheme()) == ThemeMode.Light;
         var core = CorePalette.Create(light, settings.BaseColorId, settings.AccentId, 0);
-        var opacity = CorePalette.PanelGlassAlphaFor(settings.DockTransparency, settings.DockMatte);
+        opacity = settings.TransparencyEnabled ? CorePalette.PanelGlassAlphaFor(settings.DockTransparency, settings.DockMatte) : byte.MaxValue;
         if (sample is { } behind && settings.TransparencyEnabled)
-            core = behind.Resolve(core, opacity).Theme;
+            (core, opacity) = behind.Resolve(TopBarMaterial.PanelTheme(core, behind), opacity);
         var colors = DockContrast.Resolve(core);
         root.RequestedTheme = light ? ElementTheme.Light : ElementTheme.Dark;
         var focus = colors.Focus;

@@ -21,12 +21,20 @@ public sealed class TopBarMaterialTests
     }
 
     [TestMethod]
-    public void LightAndDarkSettleButNeutralSamplesDoNotOscillate()
+    public void OppositeBackgroundsKeepOneThemeAndReadableDock()
     {
-        Assert.IsTrue(TopBarMaterial.PickLight(false, false, 0.82));
-        Assert.IsFalse(TopBarMaterial.PickLight(true, true, 0.07));
-        Assert.IsFalse(TopBarMaterial.PickLight(true, false, 0.32));
-        Assert.IsTrue(TopBarMaterial.PickLight(false, true, 0.27));
-        Assert.IsTrue(TopBarMaterial.PickLight(false, true, null));
+        foreach (var light in new[] { true, false })
+        {
+            var theme = GlazePalette.Create(light, null, null);
+            foreach (var color in new[] { GlazeColor.White, GlazeColor.Black })
+            {
+                var sample = new GlassBackdrop(color, color, color);
+                var panel = TopBarMaterial.PanelTheme(theme, sample);
+                var (dock, opacity) = sample.Resolve(panel, 26);
+                Assert.AreEqual(light, panel.IsLight);
+                Assert.AreEqual(light, dock.IsLight);
+                Assert.IsGreaterThanOrEqualTo(4.5, dock.TextPrimary.ContrastRatio(sample.Under(dock.Glass.WithAlpha(opacity)).Average));
+            }
+        }
     }
 }

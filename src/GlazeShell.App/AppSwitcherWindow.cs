@@ -129,11 +129,7 @@ internal sealed partial class AppSwitcherWindow : Window
     private int _selectedIndex = -1;
     private long _appearAt;
     private long _pageAt;
-    private long _commitAt;
     private long _revealAt;
-    private long _revealFadeAt;
-    private double _revealFadeFrom;
-    private bool _revealPreviewsRemoved;
     private int _revealX;
     private int _revealY;
     private PixelRect? _lastRevealHole;
@@ -147,7 +143,6 @@ internal sealed partial class AppSwitcherWindow : Window
     private PreviewWindowIdentity _captureWindow;
     private int _captureCursor;
     private long _selectionAt;
-    private double _commitOpacity;
     private double _previewOpacity = 1;
     private bool _presenting;
     private bool _selectionAnimating;
@@ -221,7 +216,6 @@ internal sealed partial class AppSwitcherWindow : Window
             statusBadge.Visibility = string.IsNullOrEmpty(_status.Text) || (!ShowHints && !_status.Text.StartsWith("Не удалось", StringComparison.Ordinal)) ? Visibility.Collapsed : Visibility.Visible);
         _status.Margin = new Thickness(0);
         themes.ApplyFromSettings(root, root);
-        SystemBackdrop = themes.CreatePanelBackdrop(PanelSurface.TopBar);
         root.PreviewKeyDown += OnPersistentOverviewTab;
         root.PreviewKeyDown += OnPersistentOverviewKeyDown;
         Content = root;
@@ -237,9 +231,9 @@ internal sealed partial class AppSwitcherWindow : Window
         }
 
         _hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
-        OverlayWindow.MakeTopMostToolWindow(_hwnd, useRedirectionBitmap: true);
+        OverlayWindow.MakeTopMostToolWindow(_hwnd);
+        OverlayWindow.DisableSystemTransitions(_hwnd);
         OverlayWindow.SetNonActivating(_hwnd, true);
-        OverlayWindow.UseRoundedCorners(_hwnd);
         _pointerTimer = DispatcherQueue.CreateTimer();
         _pointerTimer.Interval = TimeSpan.FromMilliseconds(16);
         _pointerTimer.Tick += OnPointerTick;
@@ -259,7 +253,6 @@ internal sealed partial class AppSwitcherWindow : Window
             _dropEdgeCue.Dispose();
             ClearTaskDesktopScenes();
             ClearThumbnails();
-            (SystemBackdrop as IDisposable)?.Dispose();
         };
     }
 
@@ -313,10 +306,8 @@ internal sealed partial class AppSwitcherWindow : Window
         }
 
         _pageAt = 0;
-        _commitAt = 0;
         _commitHandoff = false;
-        _revealPreviewsRemoved = false;
-        _previewOpacity = _themes.ReduceMotion ? 1 : 0;
+        _previewOpacity = _themes.ReduceMotion ? 1 : 0.84;
         ((UIElement)Content).Opacity = 1;
         _overviewChrome.Opacity = _previewOpacity;
         _windows = windows;
@@ -659,19 +650,9 @@ internal sealed partial class AppSwitcherWindow : Window
 
     private void UpdateAnimation()
     {
-        if (_revealFadeAt != 0)
-        {
-            var progress = _themes.ReduceMotion ? 1 : UiFrameLoop.Progress(_revealFadeAt, 110);
-            var opacity = _revealFadeFrom * (1 - UiFrameLoop.Ease(progress));
-            _overviewChrome.Opacity = _previewOpacity = opacity;
-            RefreshThumbnailOpacity();
-            if (progress >= 1) RemovePreviewsForReveal();
-            return;
-        }
-
         if (_revealAt != 0)
         {
-            var progress = UiFrameLoop.Progress(_revealAt, 220);
+            var progress = UiFrameLoop.Progress(_revealAt, 85);
             if (progress >= 1 || _themes.ReduceMotion || _canContinueReveal?.Invoke() == false)
             {
                 EndWindowReveal();
@@ -693,23 +674,10 @@ internal sealed partial class AppSwitcherWindow : Window
             }
             return;
         }
-        if (_commitAt != 0)
+        if (_appearAt != 0 || _pageAt != 0)
         {
-            var progress = _themes.ReduceMotion ? 1 : UiFrameLoop.Progress(_commitAt, 185);
-            var opacity = _commitOpacity * (1 - UiFrameLoop.Ease(progress));
-            ((UIElement)Content).Opacity = opacity;
-            _previewOpacity = opacity;
-            RefreshThumbnailOpacity();
-            if (progress >= 1)
-            {
-                HideOverview();
-                return;
-            }
-        }
-        else if (_appearAt != 0 || _pageAt != 0)
-        {
-            var appearance = _themes.ReduceMotion || _appearAt == 0 ? 1 : UiFrameLoop.Ease(UiFrameLoop.Progress(_appearAt, 235));
-            var page = _themes.ReduceMotion || _pageAt == 0 ? 1 : UiFrameLoop.Ease(UiFrameLoop.Progress(_pageAt, 155));
+            var appearance = _themes.ReduceMotion || _appearAt == 0 ? 1 : 0.84 + 0.16 * UiFrameLoop.Ease(UiFrameLoop.Progress(_appearAt, 90));
+            var page = _themes.ReduceMotion || _pageAt == 0 ? 1 : UiFrameLoop.Ease(UiFrameLoop.Progress(_pageAt, 80));
             _overviewChrome.Opacity = appearance;
             _cards.Opacity = page;
             _previewOpacity = appearance * page;
@@ -723,7 +691,7 @@ internal sealed partial class AppSwitcherWindow : Window
         {
             UpdateSelection(_themes.ReduceMotion);
         }
-        if (_commitAt == 0 && _appearAt == 0 && _pageAt == 0 && !_selectionAnimating) _motion.Stop();
+        if (_appearAt == 0 && _pageAt == 0 && !_selectionAnimating) _motion.Stop();
     }
 
     private void UpdateSelection(bool snap)
@@ -789,6 +757,9 @@ internal sealed partial class AppSwitcherWindow : Window
     {
         if (!_presenting || _commitHandoff) return;
 
+        _appearAt = _pageAt = 0;
+        _overviewChrome.Opacity = _cards.Opacity = _previewOpacity = 1;
+        RefreshThumbnailOpacity();
         _commitHandoff = true;
         SetTileHover(null);
         SetDesktopHover(null);
@@ -797,11 +768,8 @@ internal sealed partial class AppSwitcherWindow : Window
         _previewRetry.Stop();
         _actionPressed = null;
         _pressed = null;
-        _desktopScroll.Visibility = Visibility.Collapsed;
         _taskDesktopZoomLoop?.Stop();
         _taskDesktopZooms.Clear();
-        _taskDesktopTray.Visibility = Visibility.Collapsed;
-        _taskDesktopHeader.Visibility = Visibility.Collapsed;
     }
 
     internal bool AcquireCommitFocus()
@@ -819,36 +787,12 @@ internal sealed partial class AppSwitcherWindow : Window
         }
     }
 
-    internal void BeginWindowRevealPreparation()
-    {
-        if (!_presenting || _themes.ReduceMotion) return;
-
-        _appearAt = _pageAt = 0;
-        _selectionAnimating = false;
-        _revealFadeFrom = _previewOpacity;
-        _cards.Opacity = 1;
-        _overviewChrome.Opacity = _revealFadeFrom;
-        _revealFadeAt = System.Diagnostics.Stopwatch.GetTimestamp();
-        _motion.Start();
-    }
-
-    private void RemovePreviewsForReveal()
-    {
-        _revealFadeAt = 0;
-        if (_revealPreviewsRemoved) return;
-        _revealPreviewsRemoved = true;
-        _overviewChrome.Opacity = _previewOpacity = 0;
-        ClearTaskDesktopScenes();
-        ClearThumbnails();
-    }
-
     internal Task RevealSelectedWindowAsync(PixelRect origin, Func<bool> canContinue)
     {
         if (!_presenting || !_commitHandoff || _themes.ReduceMotion || !canContinue())
             return Task.CompletedTask;
 
         EndWindowReveal();
-        RemovePreviewsForReveal();
         _revealX = origin.X + origin.Width / 2 - _screen.X;
         _revealY = origin.Y + origin.Height / 2 - _screen.Y;
         _canContinueReveal = canContinue;
@@ -861,33 +805,19 @@ internal sealed partial class AppSwitcherWindow : Window
 
     private void EndWindowReveal()
     {
-        _revealAt = _revealFadeAt = 0;
+        _revealAt = 0;
         _canContinueReveal = null;
         _lastRevealHole = null;
         _revealCompletion?.TrySetResult();
         _revealCompletion = null;
     }
 
-    internal void BeginCommitTransition()
+    public void HideOverview()
     {
-        _appearAt = _pageAt = 0;
-        _commitOpacity = ((UIElement)Content).Opacity;
-        _commitAt = System.Diagnostics.Stopwatch.GetTimestamp();
-        _motion.Start();
-    }
-
-    public void HideOverview(bool animate = false)
-    {
+        OverlayWindow.HideWithoutActivation(_hwnd);
         SetTileHover(null);
         SetDesktopHover(null);
         ClearDropFeedback();
-        if (animate && _presenting && !_themes.ReduceMotion && ((UIElement)Content).Opacity > 0)
-        {
-            _pointerTimer.Stop();
-            _previewRetry.Stop();
-            BeginCommitTransition();
-            return;
-        }
         _presenting = false;
         EndWindowReveal();
         if (_persistentOverview)
@@ -898,7 +828,7 @@ internal sealed partial class AppSwitcherWindow : Window
         }
         _previewRetry.Stop();
         _motion.Stop();
-        _commitAt = _appearAt = _pageAt = 0;
+        _appearAt = _pageAt = 0;
         _desktopConfirmation?.TrySetResult(false);
         _cards.Opacity = 1;
         SavePlacements();
@@ -906,7 +836,6 @@ internal sealed partial class AppSwitcherWindow : Window
         _pressed = null;
         _actionPressed = null;
         _dragging = _resizing = false;
-        OverlayWindow.HideWithoutActivation(_hwnd);
 
         ClearTaskDesktopScenes();
         ClearThumbnails();
@@ -1001,7 +930,8 @@ internal sealed partial class AppSwitcherWindow : Window
     private void PopulateDesktops(IReadOnlyList<VirtualDesktopSlot> desktops, IReadOnlyList<SwitchableWindow> currentWindows)
     {
         var palette = _themes.GetDesktopStripColors();
-        var windowsByDesktop = VirtualDesktopStrip.ReadWindows();
+        var windowsByDesktop = desktops.Any(desktop => !desktop.IsCurrent && desktop.Id.HasValue)
+            ? VirtualDesktopStrip.ReadWindows() : null;
         if (_persistentOverview)
             _taskDesktopTray.Width = Math.Min(_width, 28 + TaskViewGeometry.AttachedTrayWidth(_width, TaskDesktopPreviewWidth, desktops.Count, Gap, Gap));
         if (_hoveredDrop is { EdgeDirection: 0 }) ResetDropHighlight();
@@ -1032,7 +962,7 @@ internal sealed partial class AppSwitcherWindow : Window
             }
 
             var windows = desktop.Id is { } deskId && (!desktop.IsCurrent || _persistentOverview)
-                ? windowsByDesktop.GetValueOrDefault(deskId) : null;
+                ? windowsByDesktop?.GetValueOrDefault(deskId) : null;
             if (desktop.IsCurrent && windows is not { Count: > 0 })
             {
                 windows = currentWindows.Select(window => new DesktopWindowInfo(window.Title, window.ExecutablePath,
@@ -2617,7 +2547,7 @@ internal sealed partial class AppSwitcherWindow : Window
 
     private void OnPreviewTick()
     {
-        if (!_presenting || _commitHandoff || _commitAt != 0) return;
+        if (!_presenting || _commitHandoff) return;
 
         UpdatePreviewBarClip();
         RefreshTaskViewThumbnails(resample: true);
@@ -2713,7 +2643,7 @@ internal sealed partial class AppSwitcherWindow : Window
 
     private void UpdateThumbnail(PreviewTile tile)
     {
-        if (!_presenting || _commitHandoff || _commitAt != 0 || _revealPreviewsRemoved)
+        if (!_presenting || _commitHandoff)
         {
             return;
         }

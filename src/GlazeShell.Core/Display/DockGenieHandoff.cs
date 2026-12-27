@@ -7,6 +7,20 @@ public static class DockGenieHandoff
     public const int RestoreSettleMs = 335;
     public const int PlacementSettleMs = 240;
 
+    public static double RestorePhase(double progress)
+    {
+        var t = Math.Clamp(progress, 0, 1);
+        return (1 - t) * (1 + .35 * t * (1 - 2 * t));
+    }
+
+    public static double AdvanceVisibleTime(double elapsedMs, double intervalMs) =>
+        elapsedMs + Math.Clamp(intervalMs, 0, 42);
+
+    public static bool ShouldAbortMinimizeStart(bool isolated, bool targetReady, uint nativeEventAgeMs,
+        double sinceRequestMs) =>
+        isolated ? !targetReady && sinceRequestMs >= 500 :
+            nativeEventAgeMs > MaximumNativeMinimizeStartAgeMs || sinceRequestMs > 90;
+
     public static bool TryMinimizeFrame(double elapsedMs, bool nativeAnimation,
         out double progress, out double opacity)
     {

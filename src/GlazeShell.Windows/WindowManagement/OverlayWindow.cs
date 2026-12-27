@@ -408,6 +408,12 @@ public static class OverlayWindow
         User32.ShowWindow(hwnd, User32.SwShowNoActivate);
     }
 
+    public static void DisableSystemTransitions(nint hwnd)
+    {
+        var disabled = 1;
+        _ = Dwmapi.DwmSetWindowAttribute(hwnd, Dwmapi.DwmwaTransitionsForceDisabled, ref disabled, sizeof(int));
+    }
+
     public static void HideWithoutActivation(nint hwnd) =>
         _ = User32.SetWindowPos(hwnd, 0, 0, 0, 0, 0,
             User32.SwpHideWindow | User32.SwpNoMove | User32.SwpNoSize | User32.SwpNoZOrder | User32.SwpNoActivate);

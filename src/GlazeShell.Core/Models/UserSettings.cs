@@ -62,10 +62,10 @@ public sealed record UserSettings
     public const int MaxTransparency = 90;
 
     /// <summary>
-    /// Задержка показа панели переключателя Alt+Tab по умолчанию: 130 мс. Быстрое нажатие
+    /// Задержка показа панели переключателя Alt+Tab по умолчанию: 60 мс. Быстрое нажатие
     /// и отпускание Alt+Tab успевает переключить приложение, не показывая панель.
     /// </summary>
-    public const int DefaultAltTabPanelDelayMs = 130;
+    public const int DefaultAltTabPanelDelayMs = 60;
 
     /// <summary>Минимальная задержка панели: она появляется сразу.</summary>
     public const int MinAltTabPanelDelayMs = 0;

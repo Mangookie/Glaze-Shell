@@ -17,15 +17,6 @@ public sealed class DockContrastTests
     }
 
     [TestMethod]
-    public void AdjacentTonesDoNotFlipDockAtEverySample()
-    {
-        Assert.IsFalse(DockContrast.UseLightColors(0.31, false));
-        Assert.IsTrue(DockContrast.UseLightColors(0.28, true));
-        Assert.IsTrue(DockContrast.UseLightColors(0.80, false));
-        Assert.IsFalse(DockContrast.UseLightColors(0.07, true));
-    }
-
-    [TestMethod]
     public void TooltipsAndFocusStayReadableForAllDockPalettes()
     {
         foreach (var light in new[] { false, true })

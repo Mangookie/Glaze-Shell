@@ -8,8 +8,9 @@ namespace GlazeShell.Core.Display;
 
 public static class WindowGenieMotion
 {
-    public const int DurationMs = 360;
+    public const int DurationMs = 300;
     public const int MaximumPixels = 9_000_000;
+    public const int LargeFramePixels = 750_000;
 
     public static bool Render(Span<byte> pixels, int width, int height, RectangleF start, PointF dock,
         ReadOnlySpan<byte> snapshot, int imageWidth, int imageHeight, double progress)
@@ -72,7 +73,7 @@ public static class WindowGenieMotion
             }
         }
 
-        public bool RenderTo(Span<byte> pixels, int stride, Rectangle viewport,
+        public unsafe bool RenderTo(Span<byte> pixels, int stride, Rectangle viewport,
             ReadOnlySpan<byte> snapshot, int imageWidth, int imageHeight)
         {
             if (viewport.Width <= 0 || viewport.Height <= 0 || stride < viewport.Width ||
@@ -80,13 +81,41 @@ public static class WindowGenieMotion
                 imageWidth <= 0 || imageHeight <= 0 || (long)imageWidth * imageHeight > snapshot.Length / 4)
                 return false;
 
+            var workers = Math.Min(4, Environment.ProcessorCount / 2);
+            if ((long)viewport.Width * viewport.Height < LargeFramePixels || workers < 2)
+                return RenderRows(pixels, stride, viewport, snapshot, imageWidth, imageHeight, viewport.Top, viewport.Bottom);
+
+            var frame = this;
+            var pixelLength = pixels.Length;
+            var snapshotLength = snapshot.Length;
+            var painted = 0;
+            fixed (byte* destination = pixels)
+            fixed (byte* source = snapshot)
+            {
+                var destinationAddress = (nint)destination;
+                var sourceAddress = (nint)source;
+                Parallel.For(0, workers, new ParallelOptions { MaxDegreeOfParallelism = workers }, worker =>
+                {
+                    var top = viewport.Top + viewport.Height * worker / workers;
+                    var bottom = viewport.Top + viewport.Height * (worker + 1) / workers;
+                    if (frame.RenderRows(new Span<byte>((void*)destinationAddress, pixelLength), stride, viewport,
+                        new ReadOnlySpan<byte>((void*)sourceAddress, snapshotLength), imageWidth, imageHeight, top, bottom))
+                        Interlocked.Exchange(ref painted, 1);
+                });
+            }
+            return painted != 0;
+        }
+
+        private bool RenderRows(Span<byte> pixels, int stride, Rectangle viewport,
+            ReadOnlySpan<byte> snapshot, int imageWidth, int imageHeight, int top, int bottom)
+        {
             var output = MemoryMarshal.Cast<byte, uint>(pixels);
             var input = MemoryMarshal.Cast<byte, uint>(snapshot);
             var filtered = ArrayPool<uint>.Shared.Rent(imageWidth);
             var painted = false;
             try
             {
-                for (var y = viewport.Top; y < viewport.Bottom; y++)
+                for (var y = top; y < bottom; y++)
                 {
                     var destination = output.Slice((y - viewport.Top) * stride, viewport.Width);
                     if (_opacity <= 0 || y + 1 <= _top || y >= _bottom)
@@ -114,7 +143,7 @@ public static class WindowGenieMotion
                     var lower = input.Slice(Math.Min(iy + 1, imageHeight - 1) * imageWidth, imageWidth);
                     if (fy != 0 && destination.Length >= imageWidth)
                     {
-                        for (var x = 0; x < imageWidth; x++) filtered[x] = Blend(upper[x], lower[x], fy);
+                        FilterVertical(upper, lower, filtered.AsSpan(0, imageWidth), fy);
                         upper = filtered.AsSpan(0, imageWidth);
                         fy = 0;
                     }
@@ -132,9 +161,9 @@ public static class WindowGenieMotion
                     var alpha = _opacity * row.Coverage * 256;
                     var solidAlpha = (uint)alpha;
                     var vectorLength = 0;
-                    if (Avx2.IsSupported && fy == 0 && solidAlpha == 256 && solidEnd - solidStart >= Vector256<int>.Count)
+                    if (Avx2.IsSupported && solidEnd - solidStart >= Vector256<int>.Count)
                     {
-                        vectorLength = SampleOpaqueRun(destination[solidStart..solidEnd], upper,
+                        vectorLength = SampleSolidRun(destination[solidStart..solidEnd], upper, lower, fy, solidAlpha,
                             position + solidStart * step, step, maximum);
                     }
                     for (var x = 0; x < destination.Length; x++, position += step)
@@ -215,8 +244,35 @@ public static class WindowGenieMotion
         return fy == 0 ? top : Blend(top, Blend(lower[index], lower[next], fx), fy);
     }
 
-    private static unsafe int SampleOpaqueRun(Span<uint> output, ReadOnlySpan<uint> input,
-        long start, long step, long maximum)
+    private static void FilterVertical(ReadOnlySpan<uint> upper, ReadOnlySpan<uint> lower,
+        Span<uint> output, uint weight)
+    {
+        var x = 0;
+        if (Avx2.IsSupported)
+        {
+            var weights = Vector256.Create(weight);
+            var count = output.Length - output.Length % Vector256<uint>.Count;
+            for (; x < count; x += Vector256<uint>.Count)
+            {
+                var a = Vector256.LoadUnsafe(ref MemoryMarshal.GetReference(upper[x..]));
+                var b = Vector256.LoadUnsafe(ref MemoryMarshal.GetReference(lower[x..]));
+                BlendVector(a, b, weights).CopyTo(output[x..]);
+            }
+        }
+        for (; x < output.Length; x++) output[x] = Blend(upper[x], lower[x], weight);
+    }
+
+    private static Vector256<uint> BlendVector(Vector256<uint> a, Vector256<uint> b, Vector256<uint> weight)
+    {
+        var lanes = Vector256.Create(0xff00ffu);
+        var left = Vector256.Create(256u) - weight;
+        var low = (((a & lanes) * left + (b & lanes) * weight) >> 8) & lanes;
+        var high = ((((a >> 8) & lanes) * left + ((b >> 8) & lanes) * weight) >> 8) & lanes;
+        return low | (high << 8);
+    }
+
+    private static unsafe int SampleSolidRun(Span<uint> output, ReadOnlySpan<uint> upper,
+        ReadOnlySpan<uint> lower, uint verticalWeight, uint alpha, long start, long step, long maximum)
     {
         var count = output.Length - output.Length % Vector256<int>.Count;
         if (maximum > int.MaxValue || start < int.MinValue || start + (count - 1) * step > int.MaxValue ||
@@ -226,24 +282,31 @@ public static class WindowGenieMotion
         var positions = offsets + Vector256.Create((int)start);
         var increment = Vector256.Create((int)step * Vector256<int>.Count);
         var limit = Vector256.Create((int)maximum);
-        var lastIndex = Vector256.Create(input.Length - 1);
+        var lastIndex = Vector256.Create(upper.Length - 1);
         var phaseMask = Vector256.Create(255u);
-        var lanes = Vector256.Create(0xff00ffu);
-        var full = Vector256.Create(256u);
+        var vertical = Vector256.Create(verticalWeight);
+        var opacity = Vector256.Create(alpha);
 
-        fixed (uint* source = input)
+        fixed (uint* top = upper)
+        fixed (uint* bottom = lower)
         {
             for (var x = 0; x < count; x += Vector256<int>.Count)
             {
                 var sample = Vector256.Min(Vector256.Max(positions, Vector256<int>.Zero), limit);
                 var index = sample >> 16;
                 var next = Vector256.Min(index + Vector256<int>.One, lastIndex);
-                var a = Avx2.GatherVector256((int*)source, index, 4).AsUInt32();
-                var b = Avx2.GatherVector256((int*)source, next, 4).AsUInt32();
+                var a = Avx2.GatherVector256((int*)top, index, 4).AsUInt32();
+                var b = Avx2.GatherVector256((int*)top, next, 4).AsUInt32();
                 var weight = (sample.AsUInt32() >> 8) & phaseMask;
-                var low = (((a & lanes) * (full - weight) + (b & lanes) * weight) >> 8) & lanes;
-                var high = ((((a >> 8) & lanes) * (full - weight) + ((b >> 8) & lanes) * weight) >> 8) & lanes;
-                (low | (high << 8)).CopyTo(output[x..]);
+                var color = BlendVector(a, b, weight);
+                if (verticalWeight != 0)
+                {
+                    var c = Avx2.GatherVector256((int*)bottom, index, 4).AsUInt32();
+                    var d = Avx2.GatherVector256((int*)bottom, next, 4).AsUInt32();
+                    color = BlendVector(color, BlendVector(c, d, weight), vertical);
+                }
+                if (alpha != 256) color = BlendVector(Vector256<uint>.Zero, color, opacity);
+                color.CopyTo(output[x..]);
                 positions += increment;
             }
         }

@@ -31,7 +31,8 @@ internal sealed partial class DockGroupShelf : Window
     private readonly ThemeApplicator _themes;
     private readonly IApplicationManager _catalog;
     private readonly IApplicationLauncher _launcher;
-    private readonly Func<(bool? Light, GlassBackdrop? Sample)>? _dockPalette;
+    private byte _dockOpacity;
+    private readonly Func<GlassBackdrop?>? _dockPalette;
     private readonly Grid _root = new();
     private readonly Button _handle = new()
     {
@@ -80,7 +81,7 @@ internal sealed partial class DockGroupShelf : Window
     private readonly Dictionary<string, ImageSource?> _icons = new(StringComparer.OrdinalIgnoreCase);
 
     internal DockGroupShelf(ThemeApplicator themes, IApplicationManager catalog, IApplicationLauncher launcher, DockGroupSide side,
-        Func<(bool? Light, GlassBackdrop? Sample)>? dockPalette = null)
+        Func<GlassBackdrop?>? dockPalette = null)
     {
         IsLeftSide = side == DockGroupSide.Left;
         _themes = themes;
@@ -196,14 +197,13 @@ internal sealed partial class DockGroupShelf : Window
     internal void RefreshTheme()
     {
         if (_closed) return;
-        var palette = _dockPalette?.Invoke() ?? default;
-        _tint = _themes.ApplyDockContrast(_root, _themes.TransparencyEnabled ? palette.Light : null, palette.Sample);
+        _tint = _themes.ApplyDockContrast(_root, _dockPalette?.Invoke(), out _dockOpacity);
         if (_root.Resources.TryGetValue("GlazeDockTipText", out var text) && text is SolidColorBrush labelInk)
         {
             _label.Foreground = labelInk;
             _handle.Foreground = labelInk;
             _stripOutline.Color = GlazeShell.App.Theming.GlazePalette.WithAlpha(labelInk.Color,
-                DockContrast.ShelfEdgeOpacity(_themes.DockGlassOpacity, _themes.HighContrast));
+                DockContrast.ShelfEdgeOpacity(_dockOpacity, _themes.HighContrast));
         }
         if (!_themes.TransparencyEnabled || _themes.HighContrast) _background.Color = _tint;
         _ = _themes.ReconcilePanelBackdrop(this, PanelSurface.Dock, _tint,
@@ -215,7 +215,7 @@ internal sealed partial class DockGroupShelf : Window
     {
         if (_closed) return;
         _background.Color = GlazeShell.App.Theming.GlazePalette.WithAlpha(_tint,
-            SystemBackdrop is PanelBackdrop { HasGlass: true } ? _themes.DockGlassOpacity : byte.MaxValue);
+            SystemBackdrop is PanelBackdrop { HasGlass: true } ? _dockOpacity : byte.MaxValue);
     }
 
     internal bool Observe(DockGroupSlot slot, double scale, double maxHeight, bool cursorAvailable, int x, int y, long now,

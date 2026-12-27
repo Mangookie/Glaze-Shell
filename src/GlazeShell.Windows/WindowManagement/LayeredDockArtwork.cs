@@ -74,6 +74,10 @@ public sealed class LayeredDockArtwork : IDisposable
         return true;
     }
 
+    public bool PrepareGenie(PixelRect bounds) =>
+        bounds.Width > 0 && bounds.Height > 0 && (long)bounds.Width * bounds.Height <= WindowGenieMotion.MaximumPixels &&
+        EnsureWindow(bounds) && EnsureBitmap(bounds.Width, bounds.Height);
+
     public unsafe bool PresentGenie(RectangleF origin, PointF target, WindowPreviewFrame picture,
         double progress, byte opacity = 255)
     {

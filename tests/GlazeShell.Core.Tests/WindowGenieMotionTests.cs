@@ -121,6 +121,53 @@ public sealed class WindowGenieMotionTests
         }
     }
 
+    [TestMethod]
+    public void FadingCompressedScanlineMatchesSinglePixelSampling()
+    {
+        var origin = new RectangleF(0, 0, 640, 380);
+        var frame = new WindowGenieMotion.Frame(origin, new PointF(520, 450), .86);
+        var visible = frame.Bounds;
+        const int imageWidth = 640;
+        const int imageHeight = 3;
+        var image = new byte[imageWidth * imageHeight * 4];
+        for (var i = 0; i < image.Length / 4; i++)
+        {
+            image[i * 4] = (byte)(i % 79);
+            image[i * 4 + 1] = (byte)(i % 127);
+            image[i * 4 + 2] = (byte)(i % 179);
+            image[i * 4 + 3] = 255;
+        }
+        var y = visible.Top + visible.Height / 2;
+        var viewport = new Rectangle(visible.Left, y, visible.Width, 1);
+        var scanline = new byte[viewport.Width * 4];
+        Span<byte> pixel = stackalloc byte[4];
+        Assert.IsTrue(frame.RenderTo(scanline, viewport.Width, viewport, image, imageWidth, imageHeight));
+        for (var x = 0; x < viewport.Width; x++)
+        {
+            var column = new Rectangle(viewport.Left + x, y, 1, 1);
+            _ = frame.RenderTo(pixel, 1, column, image, imageWidth, imageHeight);
+            Assert.IsTrue(pixel.SequenceEqual(scanline.AsSpan(x * 4, 4)));
+        }
+    }
+
+    [TestMethod]
+    public void LargeParallelFrameMatchesIndependentlyRenderedHorizontalBands()
+    {
+        var viewport = new Rectangle(0, 0, 1100, 800);
+        var frame = new WindowGenieMotion.Frame(new RectangleF(20, 20, 1050, 730), new PointF(520, 800), .18);
+        byte[] image = [0, 0, 0, 255, 0, 60, 200, 255, 30, 40, 50, 255, 0, 100, 0, 255];
+        var pixels = new byte[viewport.Width * viewport.Height * 4];
+        var bands = new byte[pixels.Length];
+        Assert.IsTrue(frame.RenderTo(pixels, viewport.Width, viewport, image, 2, 2));
+        for (var y = 0; y < viewport.Height; y += 100)
+        {
+            var band = new Rectangle(0, y, viewport.Width, 100);
+            _ = frame.RenderTo(bands.AsSpan(y * viewport.Width * 4, band.Width * band.Height * 4),
+                viewport.Width, band, image, 2, 2);
+        }
+        Assert.IsTrue(pixels.AsSpan().SequenceEqual(bands));
+    }
+
     private static int RowWidth(byte[] pixels, int stride, int y) =>
         Enumerable.Range(0, stride).Count(x => pixels[(y * stride + x) * 4 + 3] > 4);
 }

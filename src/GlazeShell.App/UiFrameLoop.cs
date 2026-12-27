@@ -8,11 +8,13 @@ internal sealed class UiFrameLoop
 {
     private readonly Action _update;
     private readonly DispatcherQueueTimer _fallback;
+    private readonly int _minimumFrameIntervalMs;
     private long _lastFrame;
 
-    internal UiFrameLoop(DispatcherQueue dispatcher, Action update, int fallbackIntervalMs = 32)
+    internal UiFrameLoop(DispatcherQueue dispatcher, Action update, int fallbackIntervalMs = 32, int minimumFrameIntervalMs = 3)
     {
         _update = update;
+        _minimumFrameIntervalMs = minimumFrameIntervalMs;
         _fallback = dispatcher.CreateTimer();
         _fallback.Interval = TimeSpan.FromMilliseconds(fallbackIntervalMs);
         _fallback.Tick += (_, _) =>
@@ -42,7 +44,7 @@ internal sealed class UiFrameLoop
 
     private void OnRendering(object? sender, object args)
     {
-        if (IsRunning && Stopwatch.GetElapsedTime(_lastFrame).TotalMilliseconds >= 3) Update();
+        if (IsRunning && Stopwatch.GetElapsedTime(_lastFrame).TotalMilliseconds >= _minimumFrameIntervalMs) Update();
     }
 
     private void Update()

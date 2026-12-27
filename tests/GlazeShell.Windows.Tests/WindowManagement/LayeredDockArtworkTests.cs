@@ -84,6 +84,22 @@ public sealed class LayeredDockArtworkTests
     }
 
     [TestMethod]
+    public void PreparedGenieBufferStaysHiddenUntilItsFirstFrame()
+    {
+        using var owner = new Win32TestWindow("Glaze prepared Genie test");
+        using var artwork = new LayeredDockArtwork(owner.Handle, clickThrough: true);
+        var bounds = new PixelRect(55, 60, 300, 180);
+        Assert.IsTrue(artwork.PrepareGenie(bounds));
+        var window = artwork.Handle;
+        Assert.AreNotEqual(nint.Zero, window);
+        Assert.IsFalse(User32.IsWindowVisible(window));
+        Assert.IsTrue(artwork.PresentGenie(new RectangleF(55, 60, 300, 180), new PointF(455, 330),
+            new WindowPreviewFrame(1, 1, [80, 90, 100, 255]), .5));
+        Assert.AreEqual(window, artwork.Handle);
+        Assert.IsTrue(User32.IsWindowVisible(window));
+    }
+
+    [TestMethod]
     public void DelayedAnimationFramesCannotRecreateDisposedArtwork()
     {
         using var owner = new Win32TestWindow("Glaze delayed layered frame test");

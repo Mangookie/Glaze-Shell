@@ -2,16 +2,17 @@ namespace GlazeShell.Core.Theming;
 
 public static class TopBarMaterial
 {
-    // Unlike the compact controls, the full-width backing only supplies tint.
-    // Increasing it for text readability made clear and matte converge.
+    public static GlazeTheme PanelTheme(GlazeTheme theme, GlassBackdrop? sample)
+    {
+        if (sample is not { } behind) return theme;
+        var pearl = theme.IsLight ? new GlazeColor(218, 228, 242) : new GlazeColor(41, 51, 68);
+        var tint = GlazeColor.Mix(theme.Glass, pearl, 0.26);
+        return theme with { Glass = GlazeColor.Mix(tint, behind.Average, 0.035).WithAlpha(255) };
+    }
+
     public static GlazeColor Backing(GlazeTheme theme, int transparency, bool matte, bool hasGlass) =>
         theme.Glass.WithAlpha(hasGlass ? GlazePalette.PanelGlassAlphaFor(transparency, matte) : byte.MaxValue);
 
-    // Avoid flipping over a neutral background while a popover or nearby pixels move.
-    public static bool PickLight(bool defaultLight, bool? previous, double? luminance)
-    {
-        if (luminance is not { } value || !double.IsFinite(value)) return previous ?? defaultLight;
-        var threshold = previous switch { true => 0.22, false => 0.37, _ => 0.30 };
-        return value >= threshold;
-    }
+    public static GlazeColor Pill(GlazeTheme theme) =>
+        GlazeColor.Mix(GlazePalette.InsetSurface(theme), GlazeColor.White, theme.IsLight ? 0.62 : 0.07);
 }

@@ -27,6 +27,28 @@ public sealed class DockNativeMinimizeGateTests
     }
 
     [TestMethod]
+    public void RepeatedEventsAndHideAreIgnoredUntilTheWindowRestores()
+    {
+        var gate = new DockNativeMinimizeGate();
+        Assert.IsTrue(gate.TryAccept("A", 9, 1000, 1001));
+        Assert.IsFalse(gate.TryAccept("A", 9, 1020, 1021));
+        Assert.IsTrue(gate.WasMinimizedNear("A", 9, 990));
+        Assert.IsFalse(gate.WasMinimizedNear("A", 10, 990));
+        gate.MarkRestored("A", 9);
+        Assert.IsTrue(gate.TryAccept("A", 9, 1040, 1041));
+    }
+
+    [TestMethod]
+    public void CancelledDockRequestAllowsNativeMinimize()
+    {
+        var gate = new DockNativeMinimizeGate();
+        gate.MarkDockRequest("A", 9, 1000);
+        Assert.IsTrue(gate.WasMinimizedNear("A", 9, 1010));
+        gate.CancelDockRequest("A", 9);
+        Assert.IsTrue(gate.TryAccept("A", 9, 1010, 1011));
+    }
+
+    [TestMethod]
     public void DeadlineAndSuppressionSurviveWindowsTickRollover()
     {
         var began = uint.MaxValue - 9;

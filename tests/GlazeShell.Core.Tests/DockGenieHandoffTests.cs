@@ -6,6 +6,23 @@ namespace GlazeShell.Core.Tests;
 public sealed class DockGenieHandoffTests
 {
     [TestMethod]
+    public void RestoreTravelsOnceFromTileToWindowWithSofterEndpoints()
+    {
+        var previous = DockGenieHandoff.RestorePhase(-1);
+        Assert.AreEqual(1d, previous);
+        for (var i = 1; i <= 100; i++)
+        {
+            var phase = DockGenieHandoff.RestorePhase(i / 100d);
+            Assert.IsLessThan(previous, phase);
+            previous = phase;
+        }
+        Assert.AreEqual(0d, previous);
+        Assert.AreEqual(0d, DockGenieHandoff.RestorePhase(2));
+        Assert.IsGreaterThan(.95, DockGenieHandoff.RestorePhase(.05));
+        Assert.IsLessThan(.05, DockGenieHandoff.RestorePhase(.95));
+    }
+
+    [TestMethod]
     public void NativeMinimizeBlendsFromTheFirstFrameAndDoesNotWaitThenReplay()
     {
         Assert.IsTrue(DockGenieHandoff.TryMinimizeFrame(0, true, out var first, out var firstOpacity));
@@ -18,6 +35,24 @@ public sealed class DockGenieHandoffTests
         Assert.IsTrue(DockGenieHandoff.TryMinimizeFrame(64, true, out _, out var fullOpacity));
         Assert.AreEqual(1, fullOpacity);
         Assert.IsFalse(DockGenieHandoff.TryMinimizeFrame(WindowGenieMotion.DurationMs, true, out _, out _));
+    }
+
+    [TestMethod]
+    public void DelayedFramesCannotSkipMostOfTheVisibleMotion()
+    {
+        Assert.AreEqual(16d, DockGenieHandoff.AdvanceVisibleTime(0, 16));
+        Assert.AreEqual(58d, DockGenieHandoff.AdvanceVisibleTime(16, 198));
+        Assert.AreEqual(58d, DockGenieHandoff.AdvanceVisibleTime(58, -1));
+    }
+
+    [TestMethod]
+    public void DockOwnedMinimizeStartsEvenIfTheFirstReadyFrameWasDelayed()
+    {
+        Assert.IsFalse(DockGenieHandoff.ShouldAbortMinimizeStart(true, true, 0, 280));
+        Assert.IsFalse(DockGenieHandoff.ShouldAbortMinimizeStart(true, true, 0, 600));
+        Assert.IsFalse(DockGenieHandoff.ShouldAbortMinimizeStart(true, false, 0, 280));
+        Assert.IsTrue(DockGenieHandoff.ShouldAbortMinimizeStart(true, false, 0, 500));
+        Assert.IsTrue(DockGenieHandoff.ShouldAbortMinimizeStart(false, true, 120, 20));
     }
 
     [TestMethod]

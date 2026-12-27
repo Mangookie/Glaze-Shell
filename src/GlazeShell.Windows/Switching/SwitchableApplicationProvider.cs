@@ -134,11 +134,10 @@ public sealed class SwitchableApplicationProvider
         var executables = new Dictionary<int, string?>();
         _ = User32.EnumWindows((hwnd, parameter) =>
         {
-            var title = GetTitle(hwnd);
-            if (IsSwitchable(hwnd, title, includeOtherDesktops: true))
+            if (TryReadWindow(hwnd, out var title, out var className, includeOtherDesktops: true))
             {
                 _ = User32.GetWindowThreadProcessId(hwnd, out var processId);
-                _ = ResolveGroupId(hwnd, unchecked((int)processId), out var applicationProcessId);
+                _ = ResolveGroupId(hwnd, unchecked((int)processId), out var applicationProcessId, className);
                 if (!executables.TryGetValue(applicationProcessId, out var executable))
                 {
                     executable = TryGetExecutablePath(applicationProcessId);
@@ -189,15 +188,14 @@ public sealed class SwitchableApplicationProvider
 
         _ = User32.EnumWindows((hwnd, parameter) =>
         {
-            var title = GetTitle(hwnd);
-            if (!IsSwitchable(hwnd, title))
+            if (!TryReadWindow(hwnd, out var title, out var className))
             {
                 return true;
             }
 
             _ = User32.GetWindowThreadProcessId(hwnd, out var processId);
             var pid = unchecked((int)processId);
-            var groupId = ResolveGroupId(hwnd, pid, out var applicationProcessId);
+            var groupId = ResolveGroupId(hwnd, pid, out var applicationProcessId, className);
 
             candidates.Add(new Candidate(
                 hwnd,
@@ -232,14 +230,10 @@ public sealed class SwitchableApplicationProvider
             ? (bounds.Right - bounds.Left) / (double)(bounds.Bottom - bounds.Top) : 1.6;
     }
 
-    private static bool IsSwitchable(nint hwnd, string title, bool includeOtherDesktops = false)
+    private static bool TryReadWindow(nint hwnd, out string title, out string className, bool includeOtherDesktops = false)
     {
-        var cloak = CloakFlags(hwnd);
-        if (IsShellSurface(hwnd) || !User32.IsWindowVisible(hwnd) ||
-            (cloak != 0 && !(includeOtherDesktops && cloak == CloakedByShell)))
-        {
-            return false;
-        }
+        title = className = string.Empty;
+        if (!User32.IsWindowVisible(hwnd)) return false;
 
         var extendedStyle = (nint)User32.GetWindowLongPtr(hwnd, User32.GwlExStyle);
 
@@ -248,7 +242,10 @@ public sealed class SwitchableApplicationProvider
             return false;
         }
 
-        var className = GetClassName(hwnd);
+        if (IsShellSurface(hwnd)) return false;
+        var cloak = CloakFlags(hwnd);
+        if (cloak != 0 && !(includeOtherDesktops && cloak == CloakedByShell)) return false;
+        className = GetClassName(hwnd);
 
         if (IgnoredClasses.Contains(className))
         {
@@ -265,6 +262,7 @@ public sealed class SwitchableApplicationProvider
             }
         }
 
+        title = GetTitle(hwnd);
         var isAppWindow = (extendedStyle & (nint)User32.WsExAppWindow) != 0;
         var style = (nint)User32.GetWindowLongPtr(hwnd, User32.GwlStyle);
         if (title.Length == 0 && !isAppWindow && (style & (nint)User32.WsCaption) != (nint)User32.WsCaption)
@@ -281,11 +279,11 @@ public sealed class SwitchableApplicationProvider
     /// Идентификатор приложения: процесс для обычных окон и дочерний процесс CoreWindow
     /// для UWP-рамок. Возвращает также процесс, из которого берутся имя и иконка.
     /// </summary>
-    private static string ResolveGroupId(nint hwnd, int processId, out int applicationProcessId)
+    private static string ResolveGroupId(nint hwnd, int processId, out int applicationProcessId, string? className = null)
     {
         applicationProcessId = processId;
 
-        if (!string.Equals(GetClassName(hwnd), ApplicationFrameClass, StringComparison.Ordinal))
+        if (!string.Equals(className ?? GetClassName(hwnd), ApplicationFrameClass, StringComparison.Ordinal))
         {
             return processId > 0
                 ? string.Create(CultureInfo.InvariantCulture, $"pid:{processId}")

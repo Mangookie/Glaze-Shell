@@ -41,17 +41,16 @@ public sealed partial class DesktopLayerWindow
     }
 
     private GlazeColor _labelBase = new(32, 32, 32);
-    private GlazeColor _darkLabel = GlazeColor.Black;
-    private GlazeColor _lightLabel = GlazeColor.White;
+    private GlazeColor _systemInk;
+    private GlazeColor _systemFill;
     private LabelSample? _labelSample;
 
     private void RefreshDesktopLabelPalette()
     {
         static GlazeColor Core(Color color) => new(color.R, color.G, color.B);
-        var light = _themes.GetDesktopStripColors(1);
-        var dark = _themes.GetDesktopStripColors(0);
-        _darkLabel = Core(light.Primary);
-        _lightLabel = Core(dark.Primary);
+        var palette = _themes.GetDesktopStripColors();
+        _systemInk = Core(palette.Primary);
+        _systemFill = Core(palette.Fill);
     }
 
     private void RefreshDesktopLabels()
@@ -63,11 +62,11 @@ public sealed partial class DesktopLayerWindow
     {
         if (_themes.HighContrast)
         {
-            icon.SetLabelForeground(_darkLabel);
+            icon.SetLabelColors(_systemInk, _systemFill, 0);
             return;
         }
 
-        var foreground = DesktopLabelContrast.Resolve(new(_labelBase, _labelBase, _labelBase), _darkLabel, _lightLabel);
+        var shade = DesktopLabelContrast.Shade(_labelBase);
         if (_labelSample is { } sample && _wallpaperState is { } state)
         {
             const int columns = 7, rows = 5;
@@ -79,9 +78,9 @@ public sealed partial class DesktopLayerWindow
                 var sy = (IconsHost.Margin.Top + area.Y + area.Height * (y + .5) / rows) * state.Scale;
                 sample.Read(sx, sy, _labelBase, pixels.Slice((y * columns + x) * 4, 4));
             }
-            foreground = DesktopLabelContrast.ResolveSamples(pixels, _darkLabel, _lightLabel);
+            shade = DesktopLabelContrast.ShadeSamples(pixels);
         }
-        icon.SetLabelForeground(foreground);
+        icon.SetLabelColors(GlazeColor.White, GlazeColor.Black.WithAlpha(shade), (byte)(92 + shade / 3));
     }
 
     private async Task LoadDesktopLabelSampleAsync(WallpaperState state, string path)

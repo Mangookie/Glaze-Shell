@@ -168,7 +168,6 @@ internal sealed partial class AppSwitcherWindow
                 BorderThickness = new Thickness(_themes.HighContrast ? 1 : 0),
                 CornerRadius = new CornerRadius(3),
                 Visibility = Visibility.Collapsed,
-                Child = CreateDesktopWindowIcon(window, size: 12, foreground: palette.Primary),
             };
             var identity = PreviewWindowIdentity.Read((nint)window.WindowHandle);
             if (identity.Exists && !identity.IsCaptureExcluded &&
@@ -179,11 +178,12 @@ internal sealed partial class AppSwitcherWindow
                 placeholder.Child = snapshot;
                 ClipTaskDesktopCard(placeholder, radius: 3);
             }
+            placeholder.Child ??= CreateDesktopWindowIcon(window, size: 12, foreground: palette.Primary);
             Canvas.SetZIndex(placeholder, scene.Windows.Count);
             surface.Children.Add(placeholder);
             scene.Windows.Add(new TaskDesktopSource(identity, placeholder));
         }
-        surface.Loaded += (_, _) => RefreshTaskViewThumbnails(resample: true);
+        surface.Loaded += (_, _) => RefreshTaskViewThumbnails(resample: false, scene);
         return surface;
     }
 
@@ -202,11 +202,12 @@ internal sealed partial class AppSwitcherWindow
         _taskDesktopScenes.Clear();
     }
 
-    private void RefreshTaskViewThumbnails(bool resample)
+    private void RefreshTaskViewThumbnails(bool resample, TaskDesktopScene? loaded = null)
     {
         if (!_persistentOverview || !_presenting || !_desktopDetailsVisible || _taskDesktopScenes.Count == 0) return;
 
-        if (_editingDesktop || _commitHandoff || _commitAt != 0 || _desktopScroll.ActualWidth <= 0)
+        if (_commitHandoff) return;
+        if (_editingDesktop || _desktopScroll.ActualWidth <= 0)
         {
             foreach (var scene in _taskDesktopScenes)
                 foreach (var source in scene.Windows)
@@ -224,6 +225,7 @@ internal sealed partial class AppSwitcherWindow
         var opacity = (byte)Math.Round(((UIElement)Content).Opacity * _overviewChrome.Opacity * byte.MaxValue);
         foreach (var scene in _taskDesktopScenes)
         {
+            if (loaded is not null && scene != loaded) continue;
             var surface = scene.Surface;
             if (surface.ActualWidth <= 0 || surface.ActualHeight <= 0) continue;
             var desktop = TaskViewGeometry.Fit(monitor, new DrawingRectF(0, 0,

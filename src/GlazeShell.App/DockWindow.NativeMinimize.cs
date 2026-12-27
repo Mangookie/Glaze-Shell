@@ -14,6 +14,7 @@ public sealed partial class DockWindow
     private IDisposable? _nativeMinimizeForegroundSubscription;
     private IDisposable? _nativeDestroySubscription;
     private IDisposable? _nativeHideSubscription;
+    private IDisposable? _nativeMinimizeStateSubscription;
     private DispatcherQueueTimer? _nativeGenieWarmTimer;
     private WindowInfo? _nativeMinimizeForeground;
     private long _nativeMinimizePrewarmAt;
@@ -23,15 +24,26 @@ public sealed partial class DockWindow
     private void SubscribeNativeDockMinimize(IEventManager events)
     {
         var warmTimer = _nativeGenieWarmTimer = DispatcherQueue.CreateTimer();
-        warmTimer.Interval = TimeSpan.FromMilliseconds(900);
+        warmTimer.Interval = TimeSpan.FromMilliseconds(250);
         warmTimer.IsRepeating = false;
         warmTimer.Tick += (_, _) =>
         {
-            if (_nativeMinimizeForeground is { } foreground && MayAnimateNativeMinimize() &&
-                !OverlayWindow.IsLeftButtonDown()) WarmNativeDockGenie(foreground);
+            if (_nativeMinimizeForeground is not { } foreground || !MayAnimateNativeMinimize()) return;
+            if (_dockMinimizeAnimating)
+            {
+                warmTimer.Start();
+                return;
+            }
+            if (!OverlayWindow.IsLeftButtonDown()) WarmNativeDockGenie(foreground);
         };
         _nativeMinimizeSubscription = events.Subscribe<WindowMinimizeStarted>(started =>
             DispatcherQueue.TryEnqueue(DispatcherQueuePriority.High, () => OnNativeMinimizeStarted(started)));
+        _nativeMinimizeStateSubscription = events.Subscribe<WindowStateChanged>(changed =>
+        {
+            if (changed.Window.State != WindowState.Minimized)
+                DispatcherQueue.TryEnqueue(DispatcherQueuePriority.High, () =>
+                    _nativeMinimizeGate.MarkRestored(changed.Window.Id, changed.Window.ProcessId));
+        });
         _nativeHideSubscription = events.Subscribe<ForegroundWindowHidden>(hidden =>
             DispatcherQueue.TryEnqueue(DispatcherQueuePriority.High, () => PlayHiddenCloseAsync(hidden)));
         _nativeDestroySubscription = events.Subscribe<WindowDestroyed>(destroyed =>
@@ -56,7 +68,7 @@ public sealed partial class DockWindow
                 }
                 _nativeMinimizeForeground = changed.Window is { Type: WindowType.Application, ProcessId: > 0 } candidate &&
                     candidate.State != WindowState.Minimized ? candidate : null;
-                _nativeMinimizePrewarmAt = Environment.TickCount64 + 750;
+                _nativeMinimizePrewarmAt = Environment.TickCount64 + 220;
                 warmTimer.Stop();
                 if (_nativeMinimizeForeground is not null && MayAnimateNativeMinimize()) warmTimer.Start();
             }));
@@ -68,6 +80,7 @@ public sealed partial class DockWindow
         _nativeMinimizeForegroundSubscription?.Dispose();
         _nativeDestroySubscription?.Dispose();
         _nativeHideSubscription?.Dispose();
+        _nativeMinimizeStateSubscription?.Dispose();
         _nativeGenieWarmTimer?.Stop();
         _nativeGenieWarmTimer = null;
         _nativeMinimizeForeground = null;
@@ -93,19 +106,30 @@ public sealed partial class DockWindow
             return;
 
         var epoch = ++_nativeMinimizeEpoch;
-        var visibleBounds = OverlayWindow.TryGetWindowBounds(identity.Handle, out var bounds) ? bounds :
-            started.LastVisibleBounds is { } last ? new PixelRect(last.X, last.Y, last.Width, last.Height) : (PixelRect?)null;
+        var visibleBounds = started.LastVisibleBounds is { } last ?
+            new PixelRect(last.X, last.Y, last.Width, last.Height) :
+            OverlayWindow.TryGetWindowBounds(identity.Handle, out var bounds) ? bounds : (PixelRect?)null;
         try
         {
-            if (!TryGetNativeGenieTarget(window, out var target)) return;
             var frame = ReadWarmGenieFrame(identity, visibleBounds);
-            while (frame is null && !DesktopThumbnail.IsMinimizedSource(identity.Handle))
+            if (NativeWindowMotion.MinimizeAndRestoreEnabled())
             {
-                if (!CanStillAnimate()) return;
-                await Task.Delay(8);
-                frame = ReadWarmGenieFrame(identity, visibleBounds);
+                if (frame is not null) RememberGenieFrame(identity, frame);
+                return;
             }
 
+            if (!TryGetNativeGenieTarget(window, out var target)) return;
+            if (visibleBounds is null)
+            {
+                PixelRect restoreBounds;
+                while (!OverlayWindow.TryGetRestoreBounds(identity.Handle, out restoreBounds))
+                {
+                    if (!CanStillAnimate()) return;
+                    await Task.Delay(8);
+                }
+                visibleBounds = restoreBounds;
+            }
+            frame ??= ReadWarmGenieFrame(identity, visibleBounds);
             if (CanStillAnimate()) await PlayNativeDockGenieAsync(identity, target, started.EventTime, frame, visibleBounds);
         }
         catch (Exception exception) when (exception is not OutOfMemoryException and not StackOverflowException)

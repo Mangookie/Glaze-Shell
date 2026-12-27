@@ -151,7 +151,7 @@ public sealed partial class DockWindow : Window
     private RectInt32 _appliedPlacement;
     private readonly SolidColorBrush _dockTintBrush = new();
     private global::Windows.UI.Color _dockTint;
-    private bool? _dockLightBackground;
+    private byte _dockOpacity;
     private GlazeShell.Core.Theming.GlassBackdrop? _dockSample;
     private long _nextDockSample;
 
@@ -243,6 +243,7 @@ public sealed partial class DockWindow : Window
         Activated += OnActivated;
 
         ConfigureOverlay();
+        PrepareIsolatedMinimizeRenderer();
         UpdateGroupConfig(initialSettings);
 
         Closed += (_, _) =>
@@ -253,6 +254,7 @@ public sealed partial class DockWindow : Window
             DisposeRecycleHint();
             StopRecycleMotion();
             DisposeDockMinimizeMotion();
+            ShutdownIsolatedMinimizeRenderer();
             StopNativeCloseMotion();
             DisposeWindowPreviews();
             _cursorWatch.Tick -= OnCursorWatchTick;
@@ -664,7 +666,8 @@ public sealed partial class DockWindow : Window
 
     private bool _motionLayoutDeferred;
 
-    private bool WindowMotionInProgress => _dockGenieLayer is not null || _closeMotionLayer is not null;
+    private bool WindowMotionInProgress => _isolatedMinimizeCancellation is not null ||
+        _dockGenieLayer is not null || _closeMotionLayer is not null;
 
     private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e) => QueueMotionSafeDockLayout();
 
@@ -940,7 +943,7 @@ public sealed partial class DockWindow : Window
 
     private void RefreshDockContrast()
     {
-        _dockTint = _themes.ApplyDockContrast(Root, _themes.TransparencyEnabled ? _dockLightBackground : null, _dockSample);
+        _dockTint = _themes.ApplyDockContrast(Root, _dockSample, out _dockOpacity);
         (SystemBackdrop as PanelBackdrop)?.UpdateTint(_dockTint);
         PaintDockTint();
         RefreshGroupPalette();
@@ -957,7 +960,7 @@ public sealed partial class DockWindow : Window
     {
         if (_closed) return;
         _dockTintBrush.Color = AppPalette.WithAlpha(_dockTint, SystemBackdrop is PanelBackdrop { HasGlass: true }
-            ? _themes.DockGlassOpacity : byte.MaxValue);
+            ? _dockOpacity : byte.MaxValue);
     }
 
     private void SampleDockContrast(bool pointerInside)
@@ -973,13 +976,8 @@ public sealed partial class DockWindow : Window
         var top = _dockTop - 2 * pixels;
         if (_monitorTarget.Target is { } monitor && top < monitor.Bounds.Y) return;
         var sample = ScreenLuminance.Sample(_dockLeft, top, _dockWidth, pixels);
-        var light = (sample?.Average.RelativeLuminance ?? DesktopWallpaper.Luminance) is { } luminance
-            ? DockContrast.UseLightColors(luminance, _dockLightBackground)
-            : (bool?)null;
-        if (light == _dockLightBackground && (sample == _dockSample ||
-            (sample is { } current && _dockSample is { } previous && current.SimilarTo(previous)))) return;
-        _dockSample = sample;
-        _dockLightBackground = light;
+        if (sample is not { } current || (_dockSample is { } previous && current.SimilarTo(previous))) return;
+        _dockSample = current;
         RefreshDockContrast();
     }
 
@@ -1003,7 +1001,8 @@ public sealed partial class DockWindow : Window
             return;
         }
 
-        if (processId == _ownProcessId && SwitcherExcludedWindow.IsExcluded(hwnd))
+        if (processId == _ownProcessId && SwitcherExcludedWindow.IsExcluded(hwnd) &&
+            (Application.Current as App)?.IsDesktopWindow(hwnd, processId) != true)
         {
             if (!OverlayWindow.IsPresentedWindow(_foregroundHwnd))
             {
@@ -1063,6 +1062,7 @@ public sealed partial class DockWindow : Window
     /// </summary>
     private void UpdateReveal()
     {
+        if (_isolatedMinimizeCancellation is { } cancellation && !CanAnimateDockGenie) cancellation.Cancel();
         if (_taskViewHidden || _windowSwitch.Pending)
         {
             return;
@@ -1075,9 +1075,10 @@ public sealed partial class DockWindow : Window
             _dockLeft, _dockTop, _dockWidth, _dockHeight), ArtworkTopReserve);
         var bounds = new PixelRect(footprint.X, footprint.Y, footprint.Width, footprint.Height);
         var motionTick = Environment.TickCount64;
+        var desktop = _desktopForeground && _movingWindow == 0 && !FileDragActive;
         var footprintOccupied = _transitionVisibility.ObserveOcclusion(
-            PanelOcclusion.IntersectsWindow(bounds, _movingWindow, _movingBounds), motionTick,
-            immediate: _movingWindow != 0 || FileDragActive);
+            !desktop && PanelOcclusion.IntersectsWindow(bounds, _movingWindow, _movingBounds), motionTick,
+            immediate: desktop || _movingWindow != 0 || FileDragActive);
         if (footprintOccupied && !_dockFootprintOccupied)
         {
             _occupiedDockEdge.Reset(cursorAtEdge);
@@ -1096,8 +1097,8 @@ public sealed partial class DockWindow : Window
             PanelOcclusion.ForegroundFillsWorkArea(foreground, new PixelRect(work.X, work.Y, work.Width, work.Height),
                 (int)Math.Ceiling(6 * _deviceScale));
         var coveringWindowLanded = !_overviewVisible && !_pinned && _movingWindow == 0 &&
-            !FileDragActive && _fileSelectorItem is null && _transitionVisibility.ObserveCoveringWindow(foreground, coversMonitor);
-        var tucked = _transitionVisibility.ShouldTuck(motionTick, windowAnimating, foreground, appForeground,
+            !FileDragActive && _fileSelectorItem is null && _transitionVisibility.ObserveCoveringWindow(foreground, coversMonitor && footprintOccupied);
+        var tucked = _transitionVisibility.ShouldTuck(motionTick, windowAnimating, foreground, appForeground, footprintOccupied,
             out var justTucked);
         if (coveringWindowLanded) RememberDockMotionPointer();
         if (justTucked || coveringWindowLanded)
@@ -1109,6 +1110,11 @@ public sealed partial class DockWindow : Window
         var autoHide = tucked || footprintOccupied || (_ownForeground && _hideInOwnProcess) ||
             (_foreignForeground && (foreground == 0 || ShellForeground.IsTaskSwitchUi(foreground)));
 
+        if (desktop && !_overviewVisible && !_windowSwitch.Closing)
+        {
+            SetRevealTarget(1);
+            return;
+        }
         if (_windowSwitch.ShouldStayHidden(cursorAtEdge, autoHide || _movingWindow != 0 ? 0 : foreground))
         {
             SetRevealTarget(0);
@@ -1574,6 +1580,7 @@ public sealed partial class DockWindow : Window
 
     private async Task ActivateTileAsync(Border tile, DockItemViewModel item, bool toggleForeground = true)
     {
+        if (ReferenceEquals(_restoringTile, tile)) return;
         if (_tileActivations.TryGetValue(item.Key, out var previous))
         {
             if (ReferenceEquals(_dockGenieTile, tile)) DisposeDockMinimizeMotion();
@@ -1623,10 +1630,7 @@ public sealed partial class DockWindow : Window
                 animateRestore: CanAnimateDockGenie
                     ? window => TryAnimateDockOpenAsync(tile, window)
                     : null,
-                animateColdLaunch: CanAnimateDockGenie ? launch => LaunchWithDockMotionAsync(tile, launch) : null,
-                animateNewDownloads: CanAnimateDockGenie && item.IsFolder
-                    ? window => TryAnimateNewDownloadsAsync(tile, window)
-                    : null);
+                animateColdLaunch: CanAnimateDockGenie ? launch => LaunchWithDockMotionAsync(item.Key, launch) : null);
         }
         catch (Exception exception) when (exception is not OutOfMemoryException and not StackOverflowException)
         {

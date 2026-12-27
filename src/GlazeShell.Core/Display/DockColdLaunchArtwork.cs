@@ -3,6 +3,15 @@ namespace GlazeShell.Core.Display;
 /// <summary>A premultiplied matte silhouette for window transitions without a snapshot.</summary>
 public static class DockColdLaunchArtwork
 {
+    public const int DurationMs = 205;
+
+    public static (float Scale, byte Opacity) Motion(double progress, bool opening)
+    {
+        var t = Math.Clamp(opening ? 1 - progress : progress, 0, 1);
+        var eased = t * t * t * (t * (6 * t - 15) + 10);
+        return ((float)(1 - .16 * eased), (byte)Math.Round(180 * (1 - eased)));
+    }
+
     public static byte[] Create(int width, int height, byte red, byte green, byte blue)
     {
         if (width is < 1 or > 192 || height is < 1 or > 192) return [];

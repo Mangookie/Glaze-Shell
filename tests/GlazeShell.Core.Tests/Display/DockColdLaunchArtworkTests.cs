@@ -6,6 +6,19 @@ namespace GlazeShell.Core.Tests.Display;
 public sealed class DockColdLaunchArtworkTests
 {
     [TestMethod]
+    public void FirstLaunchReversesCloseAtEveryFrame()
+    {
+        Assert.AreEqual((.84f, (byte)0), DockColdLaunchArtwork.Motion(0, true));
+        Assert.AreEqual((1f, (byte)180), DockColdLaunchArtwork.Motion(1, true));
+        for (var i = 0; i <= 256; i++)
+        {
+            var progress = i / 256d;
+            Assert.AreEqual(DockColdLaunchArtwork.Motion(1 - progress, false),
+                DockColdLaunchArtwork.Motion(progress, true));
+        }
+    }
+
+    [TestMethod]
     public void SilhouetteFeathersTowardTheEdgeWithoutABrightOutline()
     {
         var image = DockColdLaunchArtwork.Create(40, 30, 18, 110, 180);

@@ -28,12 +28,23 @@ public sealed class DesktopIconViewModel : INotifyPropertyChanged
     private ImageSource? _icon;
     private readonly SolidColorBrush _labelForeground = new(Microsoft.UI.Colors.White);
 
-    public Brush LabelForeground => _labelForeground;
+    private readonly SolidColorBrush _labelBackground = new(Microsoft.UI.Colors.Transparent);
+    private readonly SolidColorBrush _labelShadow = new(Microsoft.UI.Colors.Transparent);
 
-    internal void SetLabelForeground(GlazeColor color)
+    public Brush LabelForeground => _labelForeground;
+    public Brush LabelBackground => _labelBackground;
+    public Brush LabelShadow => _labelShadow;
+
+    internal void SetLabelColors(GlazeColor ink, GlazeColor fill, byte shadow)
     {
-        var next = Color.FromArgb(color.A, color.R, color.G, color.B);
-        if (_labelForeground.Color != next) _labelForeground.Color = next;
+        static void Set(SolidColorBrush brush, GlazeColor color)
+        {
+            var next = Color.FromArgb(color.A, color.R, color.G, color.B);
+            if (brush.Color != next) brush.Color = next;
+        }
+        Set(_labelForeground, ink);
+        Set(_labelBackground, fill);
+        Set(_labelShadow, GlazeColor.Black.WithAlpha(shadow));
     }
 
     private string _name;

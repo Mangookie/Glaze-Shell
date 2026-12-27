@@ -1203,9 +1203,9 @@ public sealed partial class TopBarWindow : Window
         ObserveBarUnderlay();
         var bounds = new PixelRect(_screenLeft, _screenTop, _screenWidth, (int)Math.Round(BarHeight * _scale));
         var foreground = _foregroundHwnd;
-        _autoHide = (_ownForeground && _hideInOwnProcess) ||
+        _autoHide = (!_desktopForeground || _movingWindow != 0) && ((_ownForeground && _hideInOwnProcess) ||
             (_foreignForeground && (_foregroundHwnd == 0 || ShellForeground.IsTaskSwitchUi(_foregroundHwnd))) ||
-            PanelOcclusion.IntersectsWindow(bounds, _movingWindow, _movingBounds);
+            PanelOcclusion.IntersectsWindow(bounds, _movingWindow, _movingBounds));
         var cursorAtEdge = CursorAtTopEdge();
         if (_suppressed && _suppressedEdge.Observe(cursorAtEdge)) _suppressed = false;
         var overHotZone = IsCursorOverHotZone(cursorAtEdge);
@@ -1327,7 +1327,8 @@ public sealed partial class TopBarWindow : Window
         }
 
         ObserveShelfForeground(hwnd, processId);
-        if (processId == _ownProcessId && SwitcherExcludedWindow.IsExcluded(hwnd))
+        if (processId == _ownProcessId && SwitcherExcludedWindow.IsExcluded(hwnd) &&
+            (Application.Current as App)?.IsDesktopWindow(hwnd, processId) != true)
         {
             if (!OverlayWindow.IsPresentedWindow(_foregroundHwnd))
             {
@@ -2661,7 +2662,7 @@ public sealed partial class TopBarWindow : Window
     {
         var panel = OpenPanel();
         _themes.ApplyFromSettings(Root, panel, popupGlassAvailable: _backdrop?.HasGlass == true,
-            barUnderlay: _barUnderlay, barLightTone: _barLightTone);
+            barUnderlay: _barUnderlay);
         if (ReferenceEquals(panel, CalendarPanel))
             ThemeApplicator.ApplyPopoverChildPalette(CalendarPanel, PlannerPane);
     }

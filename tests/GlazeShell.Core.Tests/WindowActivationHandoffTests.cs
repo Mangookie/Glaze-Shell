@@ -24,6 +24,16 @@ public sealed class WindowActivationHandoffTests
     }
 
     [TestMethod]
+    public void StableVisibleWindowRevealsAfterShortFocusCheck()
+    {
+        var landing = new WindowLandingStability(wasMinimized: false);
+        Assert.IsFalse(landing.CanReveal(false, TimeSpan.Zero));
+        Assert.IsFalse(landing.CanReveal(true, TimeSpan.FromMilliseconds(20)));
+        Assert.IsFalse(landing.CanReveal(true, TimeSpan.FromMilliseconds(67)));
+        Assert.IsTrue(landing.CanReveal(true, TimeSpan.FromMilliseconds(68)));
+    }
+
+    [TestMethod]
     public void PreviewWaitsThroughAnEarlyForegroundBounce()
     {
         var landing = new WindowLandingStability(wasMinimized: false);

@@ -57,23 +57,23 @@ public sealed class DockTransitionVisibility
         return true;
     }
 
-    public bool ShouldTuck(long now, bool windowAnimating, nint foreground, bool application, out bool justTucked)
+    public bool ShouldTuck(long now, bool windowAnimating, nint foreground, bool application, bool footprintOccupied, out bool justTucked)
     {
         justTucked = false;
         if (_landingPending && !IsHolding(now, windowAnimating))
         {
             _landingPending = false;
-            var landed = application ? foreground : 0;
+            var landed = application && footprintOccupied ? foreground : 0;
             justTucked = landed != 0 && landed != _tuckedAgainst;
             if (landed != _tuckedAgainst) _coveredTuck = false;
             _tuckedAgainst = landed;
         }
-        else if (foreground != 0 && (_tuckedAgainst != foreground || !application))
+        else if (!footprintOccupied || foreground != 0 && (_tuckedAgainst != foreground || !application))
         {
             _tuckedAgainst = 0;
         }
 
-        return application && foreground != 0 && _tuckedAgainst == foreground;
+        return application && footprintOccupied && foreground != 0 && _tuckedAgainst == foreground;
     }
 
     public bool ObserveOcclusion(bool occupied, long now, bool immediate)

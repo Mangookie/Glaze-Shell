@@ -16,7 +16,6 @@ namespace GlazeShell.App;
 public sealed class AppSwitcherController : IDisposable
 {
     private static readonly TimeSpan GuardInterval = TimeSpan.FromMilliseconds(100);
-    private const int QuickTapThresholdMilliseconds = 120;
 
     private readonly ISettingsManager _settings;
     private readonly IMonitorManager _monitors;
@@ -192,12 +191,16 @@ public sealed class AppSwitcherController : IDisposable
         _window = null;
     }
 
-    private void OnSwitchStarted(bool backwards) => RunOnUi(() =>
+    private void OnSwitchStarted(bool backwards)
     {
-        if (_persistentOverview && _committingSession is null)
-            EndSession(null, resetHook: false);
-        BeginSwitch(backwards);
-    });
+        var started = Environment.TickCount64;
+        RunOnUi(() =>
+        {
+            if (_persistentOverview && _committingSession is null)
+                EndSession(null, resetHook: false);
+            BeginSwitch(backwards, started: started);
+        });
+    }
 
     private void OnOverviewHotkeyPressed(object? sender, EventArgs args) => ToggleTaskView();
 
@@ -299,7 +302,7 @@ public sealed class AppSwitcherController : IDisposable
         }
     });
 
-    private void BeginSwitch(bool backwards, bool persistent = false)
+    private void BeginSwitch(bool backwards, bool persistent = false, long started = 0)
     {
         if (_disposed || _session is not null)
         {
@@ -357,7 +360,12 @@ public sealed class AppSwitcherController : IDisposable
         }
 
         _guardTimer.Start();
-        var delay = Math.Max(QuickTapThresholdMilliseconds, _settings.GetSettings().AltTabPanelDelayMs);
+        var delay = _settings.GetSettings().AltTabPanelDelayMs - (Environment.TickCount64 - started);
+        if (delay <= 0)
+        {
+            RevealPanel();
+            return;
+        }
         _showTimer.Interval = TimeSpan.FromMilliseconds(delay);
         _showTimer.Start();
     }
@@ -465,7 +473,6 @@ public sealed class AppSwitcherController : IDisposable
         {
             try
             {
-                animationHost.BeginWindowRevealPreparation();
                 var ready = await LandAnimatedSelectionAsync(selected, restore, foreground, overview,
                     session, version, keyboard, selected.IsMinimized || _hidden.Contains(selected));
                 if (ready && IsCurrentCommit())
@@ -558,7 +565,7 @@ public sealed class AppSwitcherController : IDisposable
                 _ = ApplicationActivationService.Activate(selected, restore, retry: true);
             }
 
-            await Task.Delay(20);
+            await Task.Delay(active && !wasMinimized ? 16 : 20);
         }
         return false;
     }
@@ -738,7 +745,7 @@ public sealed class AppSwitcherController : IDisposable
             _panelRevealed = false;
             try
             {
-                _window?.HideOverview(animate: !dismissPanels && !wasTaskView);
+                _window?.HideOverview();
             }
             finally
             {

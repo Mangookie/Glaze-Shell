@@ -21,8 +21,7 @@ public sealed partial class DockWindow
     private long _groupNextWorkArea;
     private bool _groupEdgeOverWindows;
 
-    private (bool? Light, GlazeShell.Core.Theming.GlassBackdrop? Sample) ReadDockGroupPalette() =>
-        (_dockLightBackground, _dockSample);
+    private GlazeShell.Core.Theming.GlassBackdrop? ReadDockGroupPalette() => _dockSample;
 
     private void UpdateGroupConfig(UserSettings settings, bool repaint = true)
     {
