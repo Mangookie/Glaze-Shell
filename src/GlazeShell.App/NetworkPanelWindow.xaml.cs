@@ -336,7 +336,7 @@ public sealed partial class NetworkPanelWindow : Window
         var network = row.Network;
         SelectionText.Text = network.Name;
         ConnectionEditor.Visibility = Visibility.Visible;
-        ConnectionButton.Content = network.IsConnected ? "Отключить" : "Подключить";
+        ConnectionButtonLabel.Text = network.IsConnected ? "Отключить" : "Подключить";
         ConnectionButton.IsEnabled = network.IsConnected || network.CanConnect;
         var showPassword = !network.IsConnected && network.CanEnterPassword && network.ProfileName is null;
         NetworkPassword.Visibility = showPassword ? Visibility.Visible : Visibility.Collapsed;

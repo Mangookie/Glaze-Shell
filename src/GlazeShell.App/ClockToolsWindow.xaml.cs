@@ -385,7 +385,7 @@ public sealed partial class ClockToolsWindow : Window
         }
         TimerInput.IsEnabled = !_readOnly && !running && !paused;
         TimerAction.IsEnabled = !_readOnly;
-        TimerAction.Content = running ? "Пауза" : paused ? "Продолжить" : "Запустить";
+        TimerActionLabel.Text = running ? "Пауза" : paused ? "Продолжить" : "Запустить";
         TimerReset.IsEnabled = !_readOnly && (running || paused);
         AlarmAdd.IsEnabled = !_readOnly && _state.Alarms.Length < ClockState.AlarmLimit;
 
@@ -394,7 +394,7 @@ public sealed partial class ClockToolsWindow : Window
             var elapsed = _stopwatch.Elapsed;
             StopwatchDisplay.Text = $"{FormatDuration(elapsed)}.{elapsed.Milliseconds / 100}";
         }
-        StopwatchAction.Content = _stopwatch.IsRunning ? "Пауза" : _stopwatch.Elapsed > TimeSpan.Zero ? "Продолжить" : "Старт";
+        StopwatchActionLabel.Text = _stopwatch.IsRunning ? "Пауза" : _stopwatch.Elapsed > TimeSpan.Zero ? "Продолжить" : "Старт";
         StopwatchLap.IsEnabled = _stopwatch.IsRunning;
     }
 
@@ -561,7 +561,7 @@ public sealed partial class ClockToolsWindow : Window
     private AlertBanner? _banner;
 
     private void UpdateHistory() =>
-        HistoryPane.Header = ClockAlerts.NewCount > 0 ? $"Уведомления часов · новых {ClockAlerts.NewCount}" :
+        HistoryTitle.Text = ClockAlerts.NewCount > 0 ? $"Уведомления часов · новых {ClockAlerts.NewCount}" :
             ClockAlerts.History.Count == 0 ? "Уведомлений пока нет" : "Уведомления часов";
 
     private void OnHistoryExpanding(Expander sender, ExpanderExpandingEventArgs args)

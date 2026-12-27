@@ -32,9 +32,11 @@
         <Grid Margin="0,0,0,10">
             <TextBlock Text="Wi-Fi" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"
                 Foreground="{StaticResource GlazePopoverPrimary}" />
-            <Button x:Name="RefreshButton" HorizontalAlignment="Right" Content="Обновить"
+            <Button x:Name="RefreshButton" HorizontalAlignment="Right"
                 Background="{StaticResource GlazePopoverElevated}" Foreground="{StaticResource GlazePopoverPrimary}"
-                Click="OnRefreshNetworks" />
+                Click="OnRefreshNetworks">
+                    <TextBlock Text="Обновить" Foreground="{StaticResource GlazePopoverPrimary}"/>
+                </Button>
         </Grid>
 
         <Grid Margin="0,0,0,14" Padding="12" ColumnSpacing="12" Background="{StaticResource GlazePopoverCard}" CornerRadius="18">
@@ -48,7 +50,7 @@
             <StackPanel Spacing="3" Grid.Column="1" VerticalAlignment="Center">
                 <TextBlock
                     x:Name="StatusText"
-                    FontSize="15" TextTrimming="CharacterEllipsis"
+                    FontSize="15" TextWrapping="Wrap"
                     FontWeight="SemiBold"
                     Foreground="{StaticResource GlazePopoverPrimary}" />
                 <TextBlock
@@ -105,10 +107,14 @@
                     Background="{StaticResource GlazePopoverElevated}" Foreground="{StaticResource GlazePopoverPrimary}"
                     BorderBrush="{StaticResource GlazePopoverBorder}" />
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                    <Button x:Name="ConnectionButton" Content="Подключить" Click="OnApplyConnection"
-                        Background="{StaticResource GlazePopoverElevated}" Foreground="{StaticResource GlazePopoverPrimary}" />
-                    <Button x:Name="OtherPasswordButton" Content="Другой пароль" Click="OnOtherPassword"
-                        Background="{StaticResource GlazePopoverElevated}" Foreground="{StaticResource GlazePopoverPrimary}" />
+                    <Button x:Name="ConnectionButton" Click="OnApplyConnection"
+                        Background="{StaticResource GlazePopoverElevated}" Foreground="{StaticResource GlazePopoverPrimary}">
+                    <TextBlock x:Name="ConnectionButtonLabel" Text="Подключить" Foreground="{StaticResource GlazePopoverPrimary}"/>
+                </Button>
+                    <Button x:Name="OtherPasswordButton" Click="OnOtherPassword"
+                        Background="{StaticResource GlazePopoverElevated}" Foreground="{StaticResource GlazePopoverPrimary}">
+                    <TextBlock Text="Другой пароль" Foreground="{StaticResource GlazePopoverPrimary}"/>
+                </Button>
                     <Button Click="OnCancelSelection" AutomationProperties.Name="Отмена"
                         Background="{StaticResource GlazePopoverElevated}" Foreground="{StaticResource GlazePopoverPrimary}">
                         <Viewbox Width="16" Height="16"><Path Style="{StaticResource AuroraClose}" Stroke="{StaticResource GlazePopoverPrimary}"/></Viewbox>

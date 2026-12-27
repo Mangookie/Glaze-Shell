@@ -7,7 +7,6 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using GlazeShell.Core.Settings;
 using System.ComponentModel;
-using Windows.Graphics;
 
 namespace GlazeShell.App;
 
@@ -69,7 +68,7 @@ public sealed partial class SettingsWindow : Window
         ViewModel.PropertyChanged += OnPageChanged;
         Root.Loaded += (_, _) => AnimatePage();
 
-        AppWindow.Resize(new SizeInt32(DefaultWidth, DefaultHeight));
+        AuroraWindowPlacement.Center(this, DefaultWidth, DefaultHeight);
         Closed += OnClosed;
     }
 

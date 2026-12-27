@@ -119,14 +119,14 @@ public sealed class MonitorListItemViewModel : INotifyPropertyChanged
             ? "100%"
             : $"{Math.Round(monitor.ScaleFactor * 100)}%";
 
-        var label = new StringBuilder(monitor.DeviceName);
+        var label = new StringBuilder();
 
         if (monitor.RefreshRateHz is { } refreshRateHz)
         {
-            label.Append(" · ").Append(refreshRateHz).Append(" Гц");
+            label.Append(refreshRateHz).Append(" Гц · ");
         }
 
-        label.Append(" · ").Append(scale);
+        label.Append(scale);
         return label.ToString();
     }
 
@@ -134,7 +134,7 @@ public sealed class MonitorListItemViewModel : INotifyPropertyChanged
     {
         var summary = $"{monitor.Bounds.Width}×{monitor.Bounds.Height}";
 
-        if (monitor.WorkingArea is { } workingArea)
+        if (monitor.WorkingArea is { } workingArea && (workingArea.Width != monitor.Bounds.Width || workingArea.Height != monitor.Bounds.Height))
         {
             summary += $" (рабочая {workingArea.Width}×{workingArea.Height})";
         }

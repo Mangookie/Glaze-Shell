@@ -674,7 +674,8 @@ public sealed class ThemeApplicator
 
     private static (GlazeShell.Core.Theming.GlazeTheme Theme, byte Opacity) ResolvePanelPaint(
         GlazeShell.Core.Theming.GlazeTheme theme, byte alpha, double? luminance, GlassBackdrop? sample) =>
-        sample?.Resolve(theme, alpha) ?? CorePalette.ResolveReadingSurface(theme, alpha, luminance, compactPopup: false);
+        sample?.Resolve(theme, CorePalette.ReadingPanelAlpha(alpha))
+        ?? CorePalette.ResolveReadingSurface(theme, CorePalette.ReadingPanelAlpha(alpha), luminance, compactPopup: true);
 
     private static void SetPopupBackground(FrameworkElement panel, Color tint, byte alpha)
     {
@@ -818,6 +819,38 @@ public sealed class ThemeApplicator
 
     internal static void PrepareGlazeDialog(ContentDialog dialog, FrameworkElement anchor)
     {
+        dialog.CornerRadius = new CornerRadius(24);
+        dialog.Resources["OverlayCornerRadius"] = dialog.CornerRadius;
+        dialog.Resources["ContentDialogCornerRadius"] = dialog.CornerRadius;
+        if (dialog.Content is string)
+        {
+            dialog.Resources["ContentDialogMinWidth"] = Math.Clamp(anchor.ActualWidth - 48, 240, 380);
+            dialog.Resources["ContentDialogMaxWidth"] = 460d;
+        }
+        dialog.Resources["ContentDialogPadding"] = new Thickness(24);
+        if (dialog.Title is string title)
+        {
+            var heading = new Grid { ColumnSpacing = 12 };
+            heading.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            heading.ColumnDefinitions.Add(new ColumnDefinition());
+            var symbol = new Border
+            {
+                Width = 36, Height = 36, CornerRadius = new CornerRadius(12),
+                Background = (Brush)Microsoft.UI.Xaml.Application.Current.Resources[SystemAccessibilityProvider.GetInfo().HighContrast
+                    ? "GlazeSurfaceBrush" : "GlazeSelectionBrush"],
+                Child = new Microsoft.UI.Xaml.Shapes.Path { Style = (Style)Microsoft.UI.Xaml.Application.Current.Resources["AuroraInfo"] },
+            };
+            var text = new TextBlock
+            {
+                Text = title, FontSize = 18, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap,
+            };
+            Grid.SetColumn(text, 1);
+            heading.Children.Add(symbol);
+            heading.Children.Add(text);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(dialog, title);
+            dialog.Title = heading;
+        }
         for (DependencyObject? element = anchor; element is not null; element = VisualTreeHelper.GetParent(element))
         {
             if (element is not FrameworkElement parent || !LocalTextStates.TryGetValue(parent, out var state)) continue;
@@ -830,8 +863,6 @@ public sealed class ThemeApplicator
             var accent = palette.DefaultAccent;
 
             dialog.RequestedTheme = highContrast ? ElementTheme.Default : ResolveElementTheme(palette);
-            dialog.CornerRadius = new CornerRadius(24);
-            dialog.Resources["OverlayCornerRadius"] = dialog.CornerRadius;
             dialog.Resources["ContentDialogBorderBrush"] = new SolidColorBrush(border);
             dialog.Resources["ContentDialogForeground"] = new SolidColorBrush(ink);
             dialog.Resources["ContentDialogTopOverlay"] = new SolidColorBrush(highContrast ? fill : palette.Elevated);

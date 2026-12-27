@@ -78,7 +78,7 @@ public sealed partial class ExplorerWindow : Window
         // корневого элемента, когда XamlRoot уже связан с окном.
         Root.Loaded += (_, _) => ViewModel.SetIconScale(Root.XamlRoot?.RasterizationScale ?? 1.0);
 
-        AppWindow.Resize(new SizeInt32(DefaultWidth, DefaultHeight));
+        AuroraWindowPlacement.Center(this, DefaultWidth, DefaultHeight);
 
         Activated += OnActivated;
         Closed += OnClosed;

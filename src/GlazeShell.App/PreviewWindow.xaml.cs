@@ -39,7 +39,7 @@ public sealed partial class PreviewWindow : Window
         applicator.ApplyFromSettings(Root);
         applicator.ApplyTitleBar(this);
 
-        AppWindow.Resize(new SizeInt32(DefaultWidth, DefaultHeight));
+        AuroraWindowPlacement.Center(this, DefaultWidth, DefaultHeight);
 
         Root.KeyDown += OnRootKeyDown;
         Closed += OnClosed;

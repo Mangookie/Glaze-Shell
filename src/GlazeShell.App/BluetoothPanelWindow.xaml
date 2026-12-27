@@ -32,9 +32,11 @@
         <Grid Margin="0,0,0,10">
             <TextBlock Text="Bluetooth" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"
                 Foreground="{StaticResource GlazePopoverPrimary}" />
-            <Button x:Name="RadioButton" HorizontalAlignment="Right" Content="Включить" IsEnabled="False"
+            <Button x:Name="RadioButton" HorizontalAlignment="Right" IsEnabled="False"
                 Background="{StaticResource GlazePopoverElevated}" Foreground="{StaticResource GlazePopoverPrimary}"
-                Click="OnToggleRadio" />
+                Click="OnToggleRadio">
+                    <TextBlock x:Name="RadioButtonLabel" Text="Включить" Foreground="{StaticResource GlazePopoverPrimary}"/>
+                </Button>
         </Grid>
 
         <Grid Margin="0,0,0,14" Padding="12" ColumnSpacing="12" Background="{StaticResource GlazePopoverCard}" CornerRadius="18">
@@ -48,7 +50,7 @@
             <StackPanel Spacing="3" Grid.Column="1" VerticalAlignment="Center">
                 <TextBlock
                     x:Name="StatusText"
-                    FontSize="15" TextTrimming="CharacterEllipsis"
+                    FontSize="15" TextWrapping="Wrap"
                     FontWeight="SemiBold"
                     Foreground="{StaticResource GlazePopoverPrimary}" />
                 <TextBlock
@@ -100,7 +102,9 @@
             Foreground="{StaticResource GlazePopoverSecondary}" />
         <Button x:Name="DiscoverButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
             Background="{StaticResource GlazePopoverElevated}" Foreground="{StaticResource GlazePopoverPrimary}"
-            Content="Поиск устройств" Click="OnDiscover" IsEnabled="False" />
+            Click="OnDiscover" IsEnabled="False">
+                    <TextBlock Text="Поиск устройств" Foreground="{StaticResource GlazePopoverPrimary}"/>
+                </Button>
         <Button
             HorizontalAlignment="Stretch"
             HorizontalContentAlignment="Center"

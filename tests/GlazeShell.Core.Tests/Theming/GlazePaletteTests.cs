@@ -7,6 +7,14 @@ namespace GlazeShell.Core.Tests.Theming;
 public sealed class GlazePaletteTests
 {
     [TestMethod]
+    public void ReadingPanelsRetainContrastAcrossOpacityRange()
+    {
+        Assert.AreEqual((byte)204, GlazePalette.ReadingPanelAlpha(0));
+        Assert.AreEqual((byte)230, GlazePalette.ReadingPanelAlpha(128));
+        Assert.AreEqual((byte)255, GlazePalette.ReadingPanelAlpha(255));
+    }
+
+    [TestMethod]
     public void GraySurfaceChoicesStayNeutralInBothThemes()
     {
         foreach (var light in new[] { true, false })

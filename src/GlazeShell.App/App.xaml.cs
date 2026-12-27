@@ -425,6 +425,8 @@ public partial class App : Application
         // Кнопка «Проводник» в главном окне и команда open-explorer в Glance ведут в одно окно.
         window.ExplorerRequested += (_, path) => OpenExplorer(path);
         window.SettingsRequested += (_, _) => OpenSettings();
+        window.StartRequested += () => ToggleStartMenuFromGesture();
+        window.PanelRequested += panel => _topBar?.OpenPanel(panel);
         window.SettingsPageRequested += page =>
         {
             OpenSettings();
@@ -798,6 +800,7 @@ public partial class App : Application
             }
             ApplyDock(!_safeMode && current.DockEnabled);
             ApplyStartMenu(!_safeMode && (current.TopBarEnabled || current.DockEnabled));
+            window.UpdateShellCommands(_startMenu is not null, _topBar is not null, _gestureHotkey is not null);
             ApplyTaskbarReplacement(IsShellUiActive);
 
             ApplyDesktopLayer(!_safeMode && current.GlazeDesktopLayerEnabled);

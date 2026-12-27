@@ -59,6 +59,8 @@ public static class GlazePalette
         DefaultAccent: GlazeColor.ParseHex("#A99AFF", GlazeColor.White),
         AccentForeground: GlazeColor.ParseHex("#C9BEFF", GlazeColor.White));
 
+    public static byte ReadingPanelAlpha(byte requested) => (byte)(255 - (255 - requested) / 5);
+
     public static bool UseLightInsets(bool lightTheme, double? backgroundLuminance) =>
         backgroundLuminance is { } luminance ? luminance >= 0.30 : lightTheme;
 

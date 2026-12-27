@@ -369,7 +369,7 @@ public sealed partial class BluetoothPanelWindow : Window
     private void RefreshControls()
     {
         var idle = !_busy && !_loading;
-        RadioButton.Content = _status.IsEnabled ? "Выключить" : "Включить";
+        RadioButtonLabel.Text = _status.IsEnabled ? "Выключить" : "Включить";
         RadioButton.IsEnabled = idle && _status.HasAdapter;
         DiscoverButton.IsEnabled = idle && _status.IsEnabled;
         DevicesList.IsHitTestVisible = idle;

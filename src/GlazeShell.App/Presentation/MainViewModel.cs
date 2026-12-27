@@ -9,6 +9,8 @@ using GlazeShell.Core.Models;
 using GlazeShell.Core.Services;
 using GlazeShell.Core.Settings;
 using Microsoft.UI.Dispatching;
+using GlazeShell.Windows.Applications;
+using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace GlazeShell.App.Presentation;
 
@@ -80,7 +82,6 @@ public sealed class ApplicationListViewModel : INotifyPropertyChanged
         {
             if (Set(ref _isRunning, value))
             {
-                OnPropertyChanged(nameof(RunningGlyph));
                 OnPropertyChanged(nameof(IsNotRunning));
             }
         }
@@ -88,7 +89,45 @@ public sealed class ApplicationListViewModel : INotifyPropertyChanged
 
     public bool IsNotRunning => !_isRunning;
 
-    public string RunningGlyph => _isRunning ? "●" : "○";
+    private static readonly SemaphoreSlim IconSlots = new(3);
+    private WriteableBitmap? _icon;
+    private bool _requested;
+
+    public WriteableBitmap? Icon
+    {
+        get
+        {
+            if (!_requested)
+            {
+                _requested = true;
+                _ = LoadIconAsync();
+            }
+            return _icon;
+        }
+    }
+
+    public bool NeedsPlaceholder => _icon is null;
+
+    private async Task LoadIconAsync()
+    {
+        await IconSlots.WaitAsync();
+        try
+        {
+            var pixels = await Task.Run(() =>
+                ShellIconProvider.TryGetApplicationIcon(Application.ApplicationUserModelId, 96)
+                ?? ShellIconProvider.TryReadResourceIcon(Application.IconPath, Application.IconIndex ?? 0, 96)
+                ?? ShellIconProvider.TryReadExecutableIcon(Application.ExecutablePath, 96)
+                ?? ShellIconProvider.TryGetIcon(Application.ExecutablePath, 96));
+            if (pixels is null) return;
+            _icon = IconBitmap.Create(pixels, 96);
+            OnPropertyChanged(nameof(Icon));
+            OnPropertyChanged(nameof(NeedsPlaceholder));
+        }
+        finally
+        {
+            IconSlots.Release();
+        }
+    }
 
     public bool HasWindows
     {

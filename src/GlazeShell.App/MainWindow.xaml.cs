@@ -53,7 +53,7 @@ public sealed partial class MainWindow : Window
         Activated += (_, _) => DesktopPreview.Update(settings.GetSettings());
         MainContent.SizeChanged += (_, args) =>
         {
-            DesktopPreview.Visibility = args.NewSize.Height >= 420 ? Visibility.Visible : Visibility.Collapsed;
+            DesktopPreview.Visibility = args.NewSize.Height >= 374 ? Visibility.Visible : Visibility.Collapsed;
             Rail.Visibility = args.NewSize.Width >= 900 ? Visibility.Visible : Visibility.Collapsed;
             var expanded = args.NewSize.Width >= 1150;
             Rail.Width = expanded ? 202 : 60;
@@ -101,6 +101,27 @@ public sealed partial class MainWindow : Window
     /// Запрос на открытие окна настроек (I1). Окном владеет приложение, а не главное окно.
     /// </summary>
     internal event Action<string>? SettingsPageRequested;
+    internal event Action<string>? PanelRequested;
+    internal event Action? StartRequested;
+
+    internal void UpdateShellCommands(bool startEnabled, bool panelsEnabled, bool gestureAvailable)
+    {
+        MenuLauncher.IsEnabled = startEnabled;
+        PanelCommands.IsEnabled = panelsEnabled;
+        ToolTipService.SetToolTip(MenuLauncher, !startEnabled ? "Включите Glaze Shell в меню команд" :
+            gestureAvailable ? "Открыть меню приложений (Ctrl+Alt+G)" : "Открыть меню приложений · Ctrl+Alt+G недоступно");
+    }
+
+    private void OnStartRequested(object sender, RoutedEventArgs args) => StartRequested?.Invoke();
+
+    private void OnPanelRequested(object sender, RoutedEventArgs args)
+    {
+        if (sender is MenuFlyoutItem { Tag: string panel })
+            _ = DispatcherQueue.TryEnqueue(() => PanelRequested?.Invoke(panel));
+    }
+
+    private void OnExitRequested(object sender, RoutedEventArgs args) => CloseForExit();
+
     public event EventHandler? SettingsRequested;
 
     /// <summary>
@@ -385,9 +406,9 @@ public sealed partial class MainWindow : Window
             scale = 1.0;
         }
 
-        var width = (int)Math.Round(Math.Clamp(workArea.Width / 2.0 / scale, MinWidth, DefaultWidth) * scale);
-        var height = (int)Math.Round(Math.Clamp(workArea.Height / 2.0 / scale, MinHeight, DefaultHeight) * scale);
-        var size = new global::Windows.Graphics.SizeInt32(width, height);
+        var width = (int)Math.Round(Math.Clamp(workArea.Width * 0.76 / scale, MinWidth, DefaultWidth) * scale);
+        var height = (int)Math.Round(Math.Clamp(workArea.Height * 0.80 / scale, MinHeight, DefaultHeight) * scale);
+        var size = new global::Windows.Graphics.SizeInt32(Math.Min(width, workArea.Width), Math.Min(height, workArea.Height));
 
         appWindow.Resize(size);
         appWindow.Move(new global::Windows.Graphics.PointInt32(

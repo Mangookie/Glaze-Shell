@@ -77,37 +77,40 @@
                         <Viewbox Width="18" Height="18"><Path Style="{StaticResource AuroraRefresh}" Stroke="{StaticResource GlazeTextPrimaryBrush}" /></Viewbox>
                     </Button>
 
-                    <Button
-                        Style="{StaticResource GlazeToolbarButtonStyle}"
-                        AutomationProperties.Name="Проводник"
-                        Click="OnExplorerClick"
-                        ToolTipService.ToolTip="Проводник Glaze Shell (E1/E2)">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <Viewbox Width="18" Height="18"><Path Style="{StaticResource AuroraFolder}" Stroke="{StaticResource GlazeTextPrimaryBrush}" /></Viewbox>
-                            <TextBlock FontSize="12" Text="Проводник" />
+                    <Button x:Name="MenuLauncher" Click="OnStartRequested" AutomationProperties.Name="Открыть меню приложений"
+                            ToolTipService.ToolTip="Открыть меню приложений" CornerRadius="12" Padding="12,7"
+                            Background="{StaticResource GlazeSelectionBrush}" BorderThickness="0">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Viewbox Width="18" Height="18"><Path Style="{StaticResource AuroraApps}" /></Viewbox>
+                            <TextBlock Text="Пуск" FontWeight="SemiBold" Foreground="{StaticResource GlazeTextPrimaryBrush}" />
                         </StackPanel>
                     </Button>
-
-                    <Button
-                        Style="{StaticResource GlazeToolbarButtonStyle}"
-                        AutomationProperties.Name="Переключиться на интерфейс Windows"
-                        Click="OnRecoveryClick"
-                        ToolTipService.ToolTip="Включить безопасный режим и отключить панели и перехват жестов Glaze">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon FontSize="14" Glyph="&#xE90F;" />
-                            <TextBlock FontSize="12" Text="Переключиться на Windows" />
+                    <Button Padding="12,7" CornerRadius="12" AutomationProperties.Name="Панели и команды Glaze Shell">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="Панели и команды" />
+                            <Viewbox Width="14" Height="14"><Path Style="{StaticResource AuroraForward}" RenderTransformOrigin="0.5,0.5">
+                                <Path.RenderTransform><RotateTransform Angle="90" /></Path.RenderTransform>
+                            </Path></Viewbox>
                         </StackPanel>
-                    </Button>
-
-                    <Button
-                        Style="{StaticResource GlazeToolbarButtonStyle}"
-                        AutomationProperties.Name="Включить интерфейс Glaze Shell"
-                        Click="OnRestoreGlazeClick"
-                        ToolTipService.ToolTip="Включить панели и перехват жестов Glaze без перезапуска">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon FontSize="14" Glyph="&#xE71E;" />
-                            <TextBlock FontSize="12" Text="Включить Glaze Shell" />
-                        </StackPanel>
+                        <Button.Flyout>
+                            <MenuFlyout>
+                                <MenuFlyoutItem Text="Проводник" Click="OnExplorerClick"/>
+                                <MenuFlyoutSubItem x:Name="PanelCommands" Text="Открыть панель">
+                                    <MenuFlyoutItem Text="Звук" Tag="audio" Click="OnPanelRequested"/>
+                                    <MenuFlyoutItem Text="Сеть" Tag="network" Click="OnPanelRequested"/>
+                                    <MenuFlyoutItem Text="Bluetooth" Tag="bluetooth" Click="OnPanelRequested"/>
+                                    <MenuFlyoutItem Text="Часы" Tag="clock" Click="OnPanelRequested"/>
+                                    <MenuFlyoutItem Text="Календарь" Tag="calendar" Click="OnPanelRequested"/>
+                                    <MenuFlyoutItem Text="Быстрый доступ" Tag="quick" Click="OnPanelRequested"/>
+                                    <MenuFlyoutItem Text="Центр управления" Tag="controls" Click="OnPanelRequested"/>
+                                </MenuFlyoutSubItem>
+                                <MenuFlyoutSeparator/>
+                                <MenuFlyoutItem Text="Переключиться на Windows" Click="OnRecoveryClick"/>
+                                <MenuFlyoutItem Text="Включить Glaze Shell" Click="OnRestoreGlazeClick"/>
+                                <MenuFlyoutSeparator/>
+                                <MenuFlyoutItem Text="Выйти из Glaze Shell" Click="OnExitRequested"/>
+                            </MenuFlyout>
+                        </Button.Flyout>
                     </Button>
 
                     <Button
@@ -271,24 +274,15 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
 
-                                        <Grid
-                                            Width="20"
-                                            Height="20"
-                                            Margin="0,2,0,0"
-                                            VerticalAlignment="Top">
-                                            <TextBlock
-                                                HorizontalAlignment="Center"
-                                                VerticalAlignment="Center"
-                                                FontSize="16"
-                                                Foreground="{StaticResource GlazeTextMutedBrush}"
-                                                Text="{x:Bind RunningGlyph, Mode=OneWay}"
-                                                Visibility="{x:Bind IsNotLaunching, Mode=OneWay}" />
-                                            <ProgressRing
-                                                Width="18"
-                                                Height="18"
-                                                Foreground="{StaticResource GlazeAccentBrush}"
-                                                IsActive="{x:Bind IsLaunching, Mode=OneWay}"
-                                                Visibility="{x:Bind IsLaunching, Mode=OneWay}" />
+                                        <Grid Width="38" Height="38" VerticalAlignment="Top">
+                                            <Path Style="{StaticResource AuroraWindow}" Stroke="{StaticResource GlazeTextSecondaryBrush}"
+                                                  Visibility="{x:Bind NeedsPlaceholder, Mode=OneWay}"/>
+                                            <Image Width="34" Height="34" Source="{x:Bind Icon, Mode=OneWay}" Stretch="Uniform"/>
+                                            <Border VerticalAlignment="Bottom" HorizontalAlignment="Right" Width="11" Height="11"
+                                                    Background="{StaticResource AuroraSky}" CornerRadius="6" BorderThickness="2"
+                                                    BorderBrush="{StaticResource GlazeSurfaceBrush}" Visibility="{x:Bind IsRunning, Mode=OneWay}"/>
+                                            <ProgressRing Width="24" Height="24" IsActive="{x:Bind IsLaunching, Mode=OneWay}"
+                                                          Visibility="{x:Bind IsLaunching, Mode=OneWay}"/>
                                         </Grid>
 
                                         <StackPanel Grid.Column="1" Spacing="8">
@@ -300,7 +294,7 @@
                                                     Text="{x:Bind Name, Mode=OneWay}"
                                                     TextTrimming="CharacterEllipsis" />
                                                 <TextBlock
-                                                    FontSize="11.5"
+                                                    FontSize="12"
                                                     Foreground="{StaticResource GlazeTextSecondaryBrush}"
                                                     Text="{x:Bind Description, Mode=OneWay}"
                                                     TextTrimming="CharacterEllipsis"
@@ -316,7 +310,7 @@
                                                             Margin="0,2,0,0"
                                                             Padding="10,5"
                                                             Background="{StaticResource GlazeElevatedBrush}"
-                                                            CornerRadius="6">
+                                                            CornerRadius="12">
                                                             <Grid ColumnSpacing="8">
                                                                 <Grid.ColumnDefinitions>
                                                                     <ColumnDefinition Width="Auto" />
@@ -416,7 +410,7 @@
                                                 Padding="8,2"
                                                 VerticalAlignment="Center"
                                                 Background="{StaticResource GlazeElevatedBrush}"
-                                                CornerRadius="6">
+                                                CornerRadius="12">
                                                 <TextBlock
                                                     FontSize="10.5"
                                                     Foreground="{StaticResource GlazeTextMutedBrush}"
@@ -491,7 +485,7 @@
                                         Margin="0,0,0,8"
                                         Padding="12"
                                         Background="{StaticResource GlazeElevatedBrush}"
-                                        CornerRadius="8">
+                                        CornerRadius="16">
                                         <StackPanel Spacing="6">
                                             <Grid ColumnSpacing="12">
                                                 <Grid.ColumnDefinitions>
@@ -510,14 +504,14 @@
                                                         TextTrimming="CharacterEllipsis"
                                                         ToolTipService.ToolTip="{x:Bind DeviceName, Mode=OneWay}" />
                                                     <TextBlock
-                                                        FontSize="11.5"
+                                                        FontSize="12"
                                                         Foreground="{StaticResource GlazeTextSecondaryBrush}"
                                                         Text="{x:Bind Label, Mode=OneWay}"
                                                         TextTrimming="CharacterEllipsis" />
                                                     <TextBlock
-                                                        FontSize="11.5"
+                                                        FontSize="12"
                                                         Foreground="{StaticResource GlazeTextMutedBrush}"
-                                                        Text="{x:Bind Summary, Mode=OneWay}" />
+                                                        TextWrapping="Wrap" Text="{x:Bind Summary, Mode=OneWay}" />
                                                 </StackPanel>
                                                 <StackPanel
                                                     Grid.Column="2"

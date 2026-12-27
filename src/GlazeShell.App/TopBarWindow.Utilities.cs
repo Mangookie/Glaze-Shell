@@ -116,6 +116,22 @@ public sealed partial class TopBarWindow
                 StatusPopupTop(), _screenLeft, _screenWidth, _scale);
     }
 
+    internal void OpenPanel(string panel)
+    {
+        if (_closed) return;
+        SetRevealTarget(1);
+        switch (panel)
+        {
+            case "audio": OnMixerClick(); break;
+            case "network": ToggleNetworkPanel(); break;
+            case "bluetooth": ToggleBluetoothPanel(); break;
+            case "clock": OnClockToolsClick(ClockToolsButton, new RoutedEventArgs()); break;
+            case "calendar": OnClockClick(ClockToolsButton, new RoutedEventArgs()); break;
+            case "quick": ToggleQuickAccess(false, QuickAccessButton); break;
+            case "controls": ToggleQuickSettingsFromAnchor(); break;
+        }
+    }
+
     private void OnQuickAccessClick(object sender, RoutedEventArgs e) => ToggleQuickAccess(false, QuickAccessButton);
 
     private void ToggleQuickAccess(bool running, FrameworkElement anchor)
