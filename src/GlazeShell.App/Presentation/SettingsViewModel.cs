@@ -277,7 +277,27 @@ public sealed class SettingsPageItemViewModel
 
     public string Title => Page.Title;
 
-    public string Glyph => Page.Glyph;
+    public Microsoft.UI.Xaml.Style IconStyle
+    {
+        get
+        {
+            var key = Id switch
+            {
+                SettingsCatalog.AppearancePageId => "Theme",
+                SettingsCatalog.TransparencyPageId => "Layers",
+                SettingsCatalog.DockPageId => "Dock",
+                SettingsCatalog.DockGroupsPageId => "Apps",
+                SettingsCatalog.TopBarPageId => "Bar",
+                SettingsCatalog.SwitcherPageId => "Window",
+                SettingsCatalog.ExplorerPageId => "Folder",
+                SettingsCatalog.WindowsPageId => "Monitor",
+                SettingsCatalog.AccessibilityPageId => "Access",
+                SettingsCatalog.RecoveryPageId => "Refresh",
+                _ => "Info",
+            };
+            return (Microsoft.UI.Xaml.Style)Microsoft.UI.Xaml.Application.Current.Resources["Aurora" + key];
+        }
+    }
 
     public string Section => Page.Section;
 }

@@ -6,6 +6,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:p="using:GlazeShell.App.Presentation"
+    xmlns:local="using:GlazeShell.App"
     xmlns:core="using:GlazeShell.Core.Settings"
     mc:Ignorable="d">
 
@@ -27,10 +28,10 @@
         <!--  Сайдбар: страницы настроек, сгруппированные по разделам.  -->
         <Border
             Grid.Column="0"
-            Padding="12,18"
+            Padding="12,18" Margin="12" CornerRadius="20"
             Background="{StaticResource GlazeSurfaceBrush}"
             BorderBrush="{StaticResource GlazeBorderBrush}"
-            BorderThickness="0,0,1,0">
+            BorderThickness="0">
             <Grid RowSpacing="12">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -40,7 +41,7 @@
 
                 <StackPanel Margin="8,0,8,4" Spacing="4">
                     <TextBlock
-                        FontSize="20"
+                        FontSize="22"
                         FontWeight="SemiBold"
                         Foreground="{StaticResource GlazeTextPrimaryBrush}"
                         Text="Настройки" />
@@ -59,18 +60,14 @@
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="p:SettingsPageItemViewModel">
                             <StackPanel
-                                Padding="4,8"
+                                Padding="0,7"
                                 Orientation="Horizontal"
                                 AutomationProperties.Name="{x:Bind Title}"
-                                Spacing="12">
-                                <FontIcon
-                                    VerticalAlignment="Center"
-                                    FontSize="16"
-                                    Glyph="{x:Bind Glyph}" />
-                                <TextBlock
-                                    VerticalAlignment="Center"
-                                    FontSize="14"
-                                    Text="{x:Bind Title}" />
+                                Spacing="8">
+                                <Viewbox Width="20" Height="20">
+                                    <Path Style="{x:Bind IconStyle}" Stroke="{StaticResource GlazeAccentBrush}" />
+                                </Viewbox>
+                                <TextBlock VerticalAlignment="Center" FontSize="14" TextWrapping="Wrap" MaxWidth="154" Text="{x:Bind Title}" />
                             </StackPanel>
                         </DataTemplate>
                     </ListView.ItemTemplate>
@@ -85,7 +82,7 @@
         <!--  Панель: поиск, заголовок страницы и её настройки.  -->
         <Grid
             Grid.Column="1"
-            Padding="28,24,28,20"
+            Padding="12,24,24,20"
             RowSpacing="16">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -95,7 +92,7 @@
 
             <AutoSuggestBox
                 AutomationProperties.Name="Поиск настроек"
-                PlaceholderText="Поиск настроек"
+                PlaceholderText="Поиск настроек" MinHeight="44" CornerRadius="16"
                 QueryIcon="Find"
                 Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
@@ -118,7 +115,7 @@
                     IsEnabled="{x:Bind ViewModel.HasSettings, Mode=OneWay}"
                     ToolTipService.ToolTip="Сбросить настройки этой страницы к значениям по умолчанию">
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon FontSize="14" Glyph="&#xE777;" />
+                        <Viewbox Width="18" Height="18"><Path Style="{StaticResource AuroraRefresh}" /></Viewbox>
                         <TextBlock Text="Сбросить страницу" />
                     </StackPanel>
                 </Button>
@@ -134,7 +131,7 @@
                     Margin="0,0,0,10"
                     Padding="18,14"
                     Background="{StaticResource GlazeElevatedBrush}"
-                    CornerRadius="12"
+                    CornerRadius="16"
                     Visibility="{x:Bind ViewModel.ShowOverviewGesture, Mode=OneWay}">
                     <StackPanel Spacing="8">
                         <TextBlock
@@ -155,7 +152,8 @@
                     HorizontalScrollBarVisibility="Disabled"
                     VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                    <Border Margin="0,0,0,10" Padding="18,14" CornerRadius="12"
+                    <local:DesktopSample x:Name="StylePreview" Margin="0,0,0,16" />
+                    <Border Margin="0,0,0,10" Padding="18,14" CornerRadius="16"
                             Background="{StaticResource GlazeElevatedBrush}"
                             Visibility="{x:Bind ViewModel.ShowDockGroupEditor, Mode=OneWay}">
                         <StackPanel Spacing="6">
@@ -171,10 +169,10 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="p:SettingRowViewModel">
                                 <Border
-                                    Margin="0,0,0,10"
-                                    Padding="18,14"
+                                    Margin="0,0,0,3"
+                                    Padding="18,16"
                                     Background="{StaticResource GlazeElevatedBrush}"
-                                    CornerRadius="12">
+                                    CornerRadius="16">
                                     <Grid ColumnSpacing="16">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />

@@ -79,11 +79,11 @@ public sealed partial class DesktopLayerWindow
         var shortcut = extension?.Equals(".lnk", StringComparison.OrdinalIgnoreCase) == true;
         var url = extension?.Equals(".url", StringComparison.OrdinalIgnoreCase) == true;
 
-        AddItemCommand(primary.Children, "Вырезать", "", () => CopyAsync(paths, cut: true), allFiles, iconOnly: true);
-        AddItemCommand(primary.Children, "Копировать", "", () => CopyAsync(paths, cut: false), allFiles, iconOnly: true);
-        AddItemCommand(primary.Children, "Переименовать", "", () => RenameIconAsync(icon), selection.Length == 1, iconOnly: true);
-        AddItemCommand(primary.Children, "Поделиться", "", () => ShareAsync(paths), allFiles && paths.All(File.Exists), iconOnly: true);
-        AddItemCommand(primary.Children, "Удалить", "", () => DeleteAsync(selection), selection.Length > 0, iconOnly: true);
+        AddItemCommand(primary.Children, "Вырезать", "AuroraCut", () => CopyAsync(paths, cut: true), allFiles, iconOnly: true);
+        AddItemCommand(primary.Children, "Копировать", "AuroraCopy", () => CopyAsync(paths, cut: false), allFiles, iconOnly: true);
+        AddItemCommand(primary.Children, "Переименовать", "AuroraEdit", () => RenameIconAsync(icon), selection.Length == 1, iconOnly: true);
+        AddItemCommand(primary.Children, "Поделиться", "AuroraShare", () => ShareAsync(paths), allFiles && paths.All(File.Exists), iconOnly: true);
+        AddItemCommand(primary.Children, "Удалить", "AuroraTrash", () => DeleteAsync(selection), selection.Length > 0, iconOnly: true);
 
         AddItemCommand(secondary.Children, "Открыть", "", () => ActivateIconAsync(icon));
         if (selection.Length == 1 && icon.IsDesktopFile && path is not null && File.Exists(path) && !executable && !shortcut && !url)
@@ -161,8 +161,12 @@ public sealed partial class DesktopLayerWindow
         {
             button = new Button
             {
-                Content = new FontIcon { Glyph = glyph, FontSize = 15 },
-                Width = 42, Height = 34, CornerRadius = new CornerRadius(10),
+                Content = new Viewbox
+                {
+                    Width = 19, Height = 19,
+                    Child = new Microsoft.UI.Xaml.Shapes.Path { Style = (Style)Application.Current.Resources[glyph] },
+                },
+                Width = 42, Height = 36, CornerRadius = new CornerRadius(12),
                 Padding = new Thickness(0),
             };
             ToolTipService.SetToolTip(button, label);
@@ -174,7 +178,7 @@ public sealed partial class DesktopLayerWindow
             row.Children.Add(new TextBlock { Text = label });
             button = new Button
             {
-                Content = row,
+                Content = row, MinHeight = 38,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Left,
                 Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent),

@@ -15,10 +15,10 @@
                 поэтому элементы обновляются без перезагрузки XAML. Источник значений —
                 docs/DESIGN.md и docs/design/tokens/tokens.json.
             -->
-            <SolidColorBrush x:Key="GlazeBackgroundBrush" Color="#0E0B22" />
-            <SolidColorBrush x:Key="GlazeSurfaceBrush" Color="#171332" />
-            <SolidColorBrush x:Key="GlazeElevatedBrush" Color="#221C48" />
-            <SolidColorBrush x:Key="GlazeBorderBrush" Color="#40B4A4FF" />
+            <SolidColorBrush x:Key="GlazeBackgroundBrush" Color="#101119" />
+            <SolidColorBrush x:Key="GlazeSurfaceBrush" Color="#191B27" />
+            <SolidColorBrush x:Key="GlazeElevatedBrush" Color="#252838" />
+            <SolidColorBrush x:Key="GlazeBorderBrush" Color="#40A99AFF" />
             <!--
                 Стекло всплывающих панелей верхней полосы. Верхний стоп совпадает с
                 плотностью полосы, нижний — с прозрачностью панели (не выше 70 %):
@@ -34,9 +34,9 @@
                 <GradientStop Offset="1" Color="#4D211B45" />
             </LinearGradientBrush>
             <!--  Стекло панелей: у верхней панели и dock свои ползунки прозрачности.  -->
-            <SolidColorBrush x:Key="GlazeTopBarGlassBrush" Color="#8C211B45" />
-            <SolidColorBrush x:Key="GlazeDockGlassBrush" Color="#8C211B45" />
-            <SolidColorBrush x:Key="GlazeStartMenuGlassBrush" Color="#8C211B45" />
+            <SolidColorBrush x:Key="GlazeTopBarGlassBrush" Color="#8C191B27" />
+            <SolidColorBrush x:Key="GlazeDockGlassBrush" Color="#8C191B27" />
+            <SolidColorBrush x:Key="GlazeStartMenuGlassBrush" Color="#8C191B27" />
             <!--  Плашки верхней панели: следуют её прозрачности и растворяются в полосе.  -->
             <SolidColorBrush x:Key="GlazeTopBarPillBrush" Color="#F5F2FC" />
             <SolidColorBrush x:Key="GlazeBlackBrush" Color="#000000" />
@@ -48,8 +48,8 @@
                 <GradientStop Offset="0.5" Color="#5E7BFF" />
                 <GradientStop Offset="1" Color="#BF5AF2" />
             </LinearGradientBrush>
-            <SolidColorBrush x:Key="GlazeTextPrimaryBrush" Color="#F8F4FF" />
-            <SolidColorBrush x:Key="GlazeTextSecondaryBrush" Color="#C6C0EC" />
+            <SolidColorBrush x:Key="GlazeTextPrimaryBrush" Color="#F5F6FC" />
+            <SolidColorBrush x:Key="GlazeTextSecondaryBrush" Color="#AFB4CA" />
             <SolidColorBrush x:Key="GlazeTextMutedBrush" Color="#918BBB" />
             <SolidColorBrush x:Key="GlazeAccentBrush" Color="#C9BEFF" />
             <!--
@@ -59,8 +59,8 @@
                 непрозрачных поверхностях продолжают использовать GlazeText*Brush.
                 Схему выбирает ThemeApplicator по яркости обоев.
             -->
-            <SolidColorBrush x:Key="GlazeGlassTextPrimaryBrush" Color="#F8F4FF" />
-            <SolidColorBrush x:Key="GlazeGlassTextSecondaryBrush" Color="#C6C0EC" />
+            <SolidColorBrush x:Key="GlazeGlassTextPrimaryBrush" Color="#F5F6FC" />
+            <SolidColorBrush x:Key="GlazeGlassTextSecondaryBrush" Color="#AFB4CA" />
             <SolidColorBrush x:Key="GlazeGlassTextMutedBrush" Color="#918BBB" />
             <SolidColorBrush x:Key="GlazeGlassTextAccentBrush" Color="#C9BEFF" />
             <!--
@@ -69,8 +69,8 @@
                 экрана, и фон под ней бывает противоположен фону под полосой, поэтому схема
                 выбирается отдельно. В обычной разметке совпадает со схемой полосы.
             -->
-            <SolidColorBrush x:Key="GlazePanelTextPrimaryBrush" Color="#F8F4FF" />
-            <SolidColorBrush x:Key="GlazePanelTextSecondaryBrush" Color="#C6C0EC" />
+            <SolidColorBrush x:Key="GlazePanelTextPrimaryBrush" Color="#F5F6FC" />
+            <SolidColorBrush x:Key="GlazePanelTextSecondaryBrush" Color="#AFB4CA" />
             <SolidColorBrush x:Key="GlazePanelTextMutedBrush" Color="#918BBB" />
             <SolidColorBrush x:Key="GlazePanelTextAccentBrush" Color="#C9BEFF" />
             <!--
@@ -80,18 +80,18 @@
                 иначе на светлом рабочем столе тёмная тема давала тёмный текст на тёмной
                 карточке. Заливка тонирована цветом темы, а не серым.
             -->
-            <SolidColorBrush x:Key="GlazePanelCardBrush" Color="#FF221C48" />
-            <SolidColorBrush x:Key="GlazePanelCardTextPrimaryBrush" Color="#F8F4FF" />
-            <SolidColorBrush x:Key="GlazePanelCardTextSecondaryBrush" Color="#C6C0EC" />
-            <SolidColorBrush x:Key="GlazeSelectionBrush" Color="#33B4A4FF" />
+            <SolidColorBrush x:Key="GlazePanelCardBrush" Color="#FF252838" />
+            <SolidColorBrush x:Key="GlazePanelCardTextPrimaryBrush" Color="#F5F6FC" />
+            <SolidColorBrush x:Key="GlazePanelCardTextSecondaryBrush" Color="#AFB4CA" />
+            <SolidColorBrush x:Key="GlazeSelectionBrush" Color="#33A99AFF" />
             <!--
                 Наведение и нажатие кнопок: полупрозрачная примесь акцента. Отдельные
                 токены нужны потому, что поверхность окна и плашек почти совпадает с
                 GlazeSurfaceBrush, и наведение поверх неё было незаметным. Значения
                 перекрашивает ThemeApplicator под текущий акцент.
             -->
-            <SolidColorBrush x:Key="GlazeHoverBrush" Color="#24B4A4FF" />
-            <SolidColorBrush x:Key="GlazePressedBrush" Color="#40B4A4FF" />
+            <SolidColorBrush x:Key="GlazeHoverBrush" Color="#24A99AFF" />
+            <SolidColorBrush x:Key="GlazePressedBrush" Color="#40A99AFF" />
             <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="TextOnAccentFillColorSecondaryBrush" Color="#E6FFFFFF" />
 
@@ -100,11 +100,11 @@
                 подсветка списков берут цвет отсюда, поэтому смена акцента видна не только
                 в собственных кистях Glaze Shell. ThemeApplicator перекрашивает их.
             -->
-            <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#B4A4FF" />
+            <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#A99AFF" />
             <SolidColorBrush x:Key="SystemControlHighlightAccentBrush" Color="#C9BEFF" />
-            <SolidColorBrush x:Key="SystemControlBackgroundAccentBrush" Color="#B4A4FF" />
-            <SolidColorBrush x:Key="SliderTrackValueFill" Color="#B4A4FF" />
-            <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#B4A4FF" />
+            <SolidColorBrush x:Key="SystemControlBackgroundAccentBrush" Color="#A99AFF" />
+            <SolidColorBrush x:Key="SliderTrackValueFill" Color="#A99AFF" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#A99AFF" />
 
             <SolidColorBrush x:Key="GlazeStatusSuccessBrush" Color="#3FCF9B" />
             <SolidColorBrush x:Key="GlazeStatusCriticalBrush" Color="#FF6B81" />
@@ -114,11 +114,11 @@
                 фоне. Кисти заданы прямо в корневом словаре: он ищется раньше влитых
                 XamlControlsResources, поэтому перекрывает значения темы.
             -->
-            <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="#221C48" />
-            <SolidColorBrush x:Key="ListViewItemBackgroundPressed" Color="#221C48" />
-            <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="#33B4A4FF" />
-            <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="#33B4A4FF" />
-            <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPressed" Color="#33B4A4FF" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="#252838" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundPressed" Color="#252838" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="#33A99AFF" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="#33A99AFF" />
+            <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPressed" Color="#33A99AFF" />
 
             <!--
                 Состояние «включено» у ToggleButton по умолчанию заливается системным
@@ -174,10 +174,10 @@
                 системные элементы перестают выбиваться из собственных поверхностей
                 Glaze Shell радиусами 4. Список и плитка получают свои значения.
             -->
-            <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
-            <CornerRadius x:Key="OverlayCornerRadius">8</CornerRadius>
-            <CornerRadius x:Key="ListViewItemCornerRadius">8</CornerRadius>
-            <CornerRadius x:Key="GridViewItemCornerRadius">12</CornerRadius>
+            <CornerRadius x:Key="ControlCornerRadius">12</CornerRadius>
+            <CornerRadius x:Key="OverlayCornerRadius">24</CornerRadius>
+            <CornerRadius x:Key="ListViewItemCornerRadius">12</CornerRadius>
+            <CornerRadius x:Key="GridViewItemCornerRadius">16</CornerRadius>
 
             <!--
                 Фокус-ринг (доступность, I5). Встроенный фокус-визуал WinUI рисует заливку
@@ -185,7 +185,7 @@
                 дают требуемый DESIGN §7 ринг — 2 px акцентом с отступом. ThemeApplicator
                 перекрашивает оба цвета при смене темы и в режиме высокой контрастности.
             -->
-            <SolidColorBrush x:Key="FocusVisualPrimaryBrush" Color="#00B4A4FF" />
+            <SolidColorBrush x:Key="FocusVisualPrimaryBrush" Color="#00A99AFF" />
             <SolidColorBrush x:Key="FocusVisualSecondaryBrush" Color="#C9BEFF" />
 
             <p:HexToBrushConverter x:Key="HexToBrushConverter" />
@@ -195,6 +195,110 @@
                 а радиус 8 совпадает с радиусом плашек, поэтому ряд кнопок выглядит ровным.
                 Иконочные варианты используются там, где подпись заменяет подсказка.
             -->
+            <SolidColorBrush x:Key="AuroraBadgeBrush" Color="#C02753" />
+            <Style x:Key="AuroraStroke" TargetType="Path">
+                <Setter Property="Stroke" Value="{StaticResource GlazeTextPrimaryBrush}" />
+                <Setter Property="StrokeThickness" Value="1.85" />
+                <Setter Property="StrokeStartLineCap" Value="Round" />
+                <Setter Property="StrokeEndLineCap" Value="Round" />
+                <Setter Property="StrokeLineJoin" Value="Round" />
+                <Setter Property="Width" Value="24" />
+                <Setter Property="Height" Value="24" />
+            </Style>
+            <Style x:Key="AuroraAdd" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M4 12H20M12 4V20" />
+            </Style>
+            <Style x:Key="AuroraTrash" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M3 6H21M9 6V3H15V6M5 6L6 19Q6 21 8 21H16Q18 21 18 19L19 6M10 10V17M14 10V17" />
+            </Style>
+            <Style x:Key="AuroraEdit" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M4 16L16 4Q18 2 20 4Q22 6 20 8L8 20L3 21Z M14 6L18 10" />
+            </Style>
+            <Style x:Key="AuroraShare" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M8 11L17 6M8 13L17 18M8 12A3 3 0 1 1 2 12A3 3 0 1 1 8 12M22 5A3 3 0 1 1 16 5A3 3 0 1 1 22 5M22 19A3 3 0 1 1 16 19A3 3 0 1 1 22 19" />
+            </Style>
+            <Style x:Key="AuroraCut" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M8 15L20 3M4 3L16 15M9 18A3 3 0 1 1 3 18A3 3 0 1 1 9 18M21 18A3 3 0 1 1 15 18A3 3 0 1 1 21 18" />
+            </Style>
+            <Style x:Key="AuroraDock" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M3 15Q3 13 5 13H19Q21 13 21 15V18Q21 20 19 20H5Q3 20 3 18Z M7 16.5h.2M12 16.5h.2M17 16.5h.2M8 5H16" />
+            </Style>
+            <Style x:Key="AuroraBar" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M3 6Q3 4 5 4H19Q21 4 21 6V9Q21 11 19 11H5Q3 11 3 9Z M7 7.5h.2M14 7.5H17M8 19H16" />
+            </Style>
+            <Style x:Key="AuroraTheme" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M12 3A9 9 0 1 0 12 21H13Q16 21 15 18Q13 15 17 15Q22 15 21 10Q19 3 12 3ZM7 11h.2M11 7h.2M16 9h.2" />
+            </Style>
+            <Style x:Key="AuroraLayers" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M3 8L12 3L21 8L12 13Z M3 12L12 17L21 12M3 16L12 21L21 16" />
+            </Style>
+            <Style x:Key="AuroraInfo" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M12 11V16M12 7h.1" />
+            </Style>
+            <Style x:Key="AuroraAccess" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M14 5A2 2 0 1 1 10 5A2 2 0 1 1 14 5M3 9Q12 11 21 9M12 10V14L7 21M12 14L17 21" />
+            </Style>
+            <Style x:Key="AuroraSearch" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M16 16L21 21 M17 10 A7 7 0 1 1 3 10 A7 7 0 1 1 17 10Z" />
+            </Style>
+            <Style x:Key="AuroraPower" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M12 2V11 M7 5 A9 9 0 1 0 17 5" />
+            </Style>
+            <Style x:Key="AuroraFolder" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M3 8V6 Q3 4 5 4H9L12 7H19Q21 7 21 9V17Q21 20 18 20H6Q3 20 3 17Z M3 10H21" />
+            </Style>
+            <Style x:Key="AuroraWindow" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M3 7Q3 4 6 4H18Q21 4 21 7V17Q21 20 18 20H6Q3 20 3 17Z M3 9H21 M8 9V20" />
+            </Style>
+            <Style x:Key="AuroraGrip" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M9 5h.2M15 5h.2M9 12h.2M15 12h.2M9 19h.2M15 19h.2" />
+            </Style>
+            <Style x:Key="AuroraResize" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M6 19L19 6M13 19L19 13" />
+            </Style>
+            <Style x:Key="AuroraRefresh" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M20 9A8 8 0 1 0 19 16 M20 4V9H15" />
+            </Style>
+            <Style x:Key="AuroraClose" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M5 5L19 19M5 19L19 5" />
+            </Style>
+            <Style x:Key="AuroraBack" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M20 12H4M11 5L4 12L11 19" />
+            </Style>
+            <Style x:Key="AuroraForward" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M4 12H20M13 5L20 12L13 19" />
+            </Style>
+            <Style x:Key="AuroraUp" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M12 20V4M5 11L12 4L19 11" />
+            </Style>
+            <Style x:Key="AuroraMonitor" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M3 6Q3 4 5 4H19Q21 4 21 6V15Q21 17 19 17H5Q3 17 3 15Z M12 17V21 M8 21H16" />
+            </Style>
+            <Style x:Key="AuroraSettings" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M3 7H7 M13 7H21 M3 17H11 M17 17H21 M13 7A3 3 0 1 1 7 7A3 3 0 1 1 13 7 M17 17A3 3 0 1 1 11 17A3 3 0 1 1 17 17" />
+            </Style>
+            <Style x:Key="AuroraCopy" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M7 8V5Q7 3 9 3H18Q20 3 20 5V15H16 M4 10Q4 8 6 8H14Q16 8 16 10V19Q16 21 14 21H6Q4 21 4 19Z" />
+            </Style>
+            <Style x:Key="AuroraClock" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M12 7V12L16 14" />
+            </Style>
+            <Style x:Key="AuroraMix" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M5 6V18M12 3V21M19 8V16" />
+            </Style>
+            <Style x:Key="AuroraWifi" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M2 8Q12 -1 22 8 M5 12Q12 6 19 12 M8 16Q12 12 16 16 M12 20h.1" />
+            </Style>
+            <Style x:Key="AuroraBluetooth" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M5 6L17 17L11 22V2L17 7L5 18" />
+            </Style>
+            <Style x:Key="AuroraSpeaker" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M3 9H7L12 5V19L7 15H3Z M16 9Q19 12 16 15 M19 6Q25 12 19 18" />
+            </Style>
+            <Style x:Key="AuroraApps" TargetType="Path" BasedOn="{StaticResource AuroraStroke}">
+                <Setter Property="Data" Value="M4 4H10V10H4Z M14 4H20V10H14Z M4 14H10V20H4Z M14 14H20V20H14Z" />
+            </Style>
+
             <Style x:Key="GlazeToolbarButtonStyle" TargetType="Button">
                 <Setter Property="MinWidth" Value="0" />
                 <Setter Property="MinHeight" Value="32" />
@@ -202,7 +306,7 @@
                 <Setter Property="Background" Value="Transparent" />
                 <Setter Property="Foreground" Value="{StaticResource GlazeTextPrimaryBrush}" />
                 <Setter Property="BorderThickness" Value="0" />
-                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="CornerRadius" Value="12" />
                 <Setter Property="FontSize" Value="12" />
             </Style>
 

@@ -43,7 +43,7 @@ internal static class SurfaceControlPalette
             secondary = GlazePalette.EnsureContrast(secondary, neutral, hover, pressed);
             accent = GlazePalette.EnsureContrast(accent, neutral, hover, pressed);
             focus = accent;
-            border = GlazePalette.WithAlpha(primary, 0x90);
+            border = GlazePalette.WithAlpha(primary, 0x38);
         }
 
         if (element is not Control || element is ContentDialog or MenuFlyoutPresenter or FlyoutPresenter)

@@ -25,12 +25,13 @@ internal sealed class LanguageToastWindow : Window
 
     private const int OffscreenX = -30000;
     private const int OffscreenY = -30000;
-    private static readonly TimeSpan HoldTime = TimeSpan.FromMilliseconds(1450);
+    private static readonly TimeSpan HoldTime = TimeSpan.FromMilliseconds(1100);
 
     private readonly Border _root;
     private readonly TextBlock _code;
     private readonly TextBlock _name;
     private readonly StackPanel _text;
+    private readonly Microsoft.UI.Xaml.Shapes.Path _symbol = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly ThemeApplicator _themes;
     private readonly DispatcherQueueTimer _timer;
     private readonly nint _hwnd;
@@ -71,14 +72,20 @@ internal sealed class LanguageToastWindow : Window
         _text.Children.Add(_code);
         _text.Children.Add(_name);
 
+        var layout = new Grid { ColumnSpacing = 12 };
+        layout.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        layout.ColumnDefinitions.Add(new ColumnDefinition());
+        Grid.SetColumn(_text, 1);
+        layout.Children.Add(_symbol);
+        layout.Children.Add(_text);
         _root = new Border
         {
             Width = WidthDips,
             Height = HeightDips,
             Padding = new Thickness(16, 8, 16, 8),
-            CornerRadius = new CornerRadius(8),
+            CornerRadius = new CornerRadius(22),
             BorderThickness = new Thickness(1),
-            Child = _text,
+            Child = layout,
         };
 
         Content = _root;
@@ -163,6 +170,8 @@ internal sealed class LanguageToastWindow : Window
         _name.Foreground = (Brush)Application.Current.Resources["GlazeGlassTextSecondaryBrush"];
         _code.Text = code;
         _name.Text = name;
+        _symbol.Style = (Style)Application.Current.Resources[centered ? "AuroraMonitor" : "AuroraWindow"];
+        _symbol.Stroke = (Brush)Application.Current.Resources["GlazeGlassTextPrimaryBrush"];
         _code.Visibility = centered ? Visibility.Collapsed : Visibility.Visible;
         _text.HorizontalAlignment = centered ? HorizontalAlignment.Stretch : HorizontalAlignment.Right;
         _name.HorizontalAlignment = centered ? HorizontalAlignment.Stretch : HorizontalAlignment.Right;
@@ -182,7 +191,7 @@ internal sealed class LanguageToastWindow : Window
         if (centered) _name.Foreground = _code.Foreground;
         AppWindow.MoveAndResize(_target);
 
-        if (centered || !_visible || _dismissing)
+        if (!_visible || _dismissing)
         {
             TopBarPopupMotion.Show(_root, _themes.ReduceMotion);
         }

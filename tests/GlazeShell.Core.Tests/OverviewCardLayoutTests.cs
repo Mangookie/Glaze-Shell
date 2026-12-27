@@ -6,6 +6,25 @@ namespace GlazeShell.Core.Tests;
 public sealed class OverviewCardLayoutTests
 {
     [TestMethod]
+    [DataRow(1, 1280, 720)]
+    [DataRow(5, 1200, 680)]
+    [DataRow(2, 420, 160)]
+    public void SwitcherStripIsCenteredAndBounded(int count, int width, int height)
+    {
+        var area = new OverviewCardRect(20, 54, width, height);
+        var cards = OverviewCardLayout.CreateStrip(count, area);
+        Assert.HasCount(count, cards);
+        Assert.AreEqual(area.Right - cards[^1].Right, cards[0].X - area.X, 0.001);
+        foreach (var card in cards)
+        {
+            Assert.IsTrue(area.Contains(card));
+            Assert.IsLessThanOrEqualTo(280d, card.Width);
+            Assert.AreEqual(cards[0].Y, card.Y);
+        }
+        for (var i = 1; i < count; i++) Assert.IsLessThan(cards[i].X, cards[i - 1].Right);
+    }
+
+    [TestMethod]
     public void DirectionalNavigationFollowsTheVisibleCardsAfterReordering()
     {
         OverviewCardRect[] cards =

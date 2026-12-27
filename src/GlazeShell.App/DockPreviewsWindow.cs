@@ -189,7 +189,7 @@ internal sealed class DockPreviewsWindow : Window
             {
                 Width = cardWidth, Height = cardHeight,
                 BorderBrush = border, BorderThickness = new Thickness(1), Background = cardFill,
-                CornerRadius = new CornerRadius(8),
+                CornerRadius = new CornerRadius(12),
                 Child = content,
             };
             Canvas.SetLeft(card, x);
@@ -200,7 +200,7 @@ internal sealed class DockPreviewsWindow : Window
             {
                 Width = frame.SlotWidth, Height = Math.Max(42, cardHeight + captionSpace),
                 Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
-                CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1),
             };
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(interaction, window.Title);
             Canvas.SetLeft(interaction, slotX);
@@ -323,7 +323,7 @@ internal sealed class DockPreviewsWindow : Window
     {
         var pill = new Border
         {
-            Width = width, Height = 26, CornerRadius = new CornerRadius(8), Background = fill,
+            Width = width, Height = 26, CornerRadius = new CornerRadius(12), Background = fill,
             Child = new TextBlock { Text = glyph, Foreground = foreground, FontSize = 17,
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
         };
@@ -480,7 +480,7 @@ internal sealed class DockPreviewsWindow : Window
         {
             var needed = checked(fitted.Width * fitted.Height * 4);
             if (card.Pixels.Length < needed) card.Pixels = new byte[needed];
-            RoundedThumbnailMask.Paint(fitted, [fitted], Pixels(6), card.Matte, card.Pixels);
+            RoundedThumbnailMask.Paint(fitted, [fitted], Pixels(9), card.Matte, card.Pixels);
             card.CornerRect = fitted;
         }
 
@@ -548,7 +548,7 @@ internal sealed class DockPreviewsWindow : Window
             snapshot.Width = frame.Width * sizing;
             snapshot.Height = frame.Height * sizing;
             snapshotClip.Size = new Vector2((float)snapshot.Width, (float)snapshot.Height);
-            snapshotClip.CornerRadius = new Vector2((float)Math.Min(6, Math.Min(snapshot.Width, snapshot.Height) / 2));
+            snapshotClip.CornerRadius = new Vector2((float)Math.Min(9, Math.Min(snapshot.Width, snapshot.Height) / 2));
             snapshot.Source = bitmap;
             snapshot.Visibility = Visibility.Visible;
             placeholder.Visibility = Visibility.Collapsed;

@@ -35,28 +35,28 @@ public static class GlazePalette
 
     public static GlazeTheme Light { get; } = new(
         IsLight: true,
-        Background: GlazeColor.ParseHex("#F2EDFF", GlazeColor.White),
-        Surface: GlazeColor.ParseHex("#FFFFFF", GlazeColor.White),
-        Elevated: GlazeColor.ParseHex("#E7DEFF", GlazeColor.White),
-        Border: GlazeColor.ParseHex("#406C4DFF", GlazeColor.White),
+        Background: GlazeColor.ParseHex("#F1F3FA", GlazeColor.White),
+        Surface: GlazeColor.ParseHex("#FAFBFF", GlazeColor.White),
+        Elevated: GlazeColor.ParseHex("#FFFFFF", GlazeColor.White),
+        Border: GlazeColor.ParseHex("#40654BE8", GlazeColor.White),
         Glass: GlazeColor.ParseHex("#8CFFFFFF", GlazeColor.White),
-        TextPrimary: GlazeColor.ParseHex("#1C1740", GlazeColor.Black),
-        TextSecondary: GlazeColor.ParseHex("#5A5480", GlazeColor.Black),
+        TextPrimary: GlazeColor.ParseHex("#191B2B", GlazeColor.Black),
+        TextSecondary: GlazeColor.ParseHex("#606780", GlazeColor.Black),
         TextMuted: GlazeColor.ParseHex("#8A84B3", GlazeColor.Black),
-        DefaultAccent: GlazeColor.ParseHex("#6C4DFF", GlazeColor.White),
+        DefaultAccent: GlazeColor.ParseHex("#654BE8", GlazeColor.White),
         AccentForeground: GlazeColor.ParseHex("#5B3BE8", GlazeColor.White));
 
     public static GlazeTheme Dark { get; } = new(
         IsLight: false,
-        Background: GlazeColor.ParseHex("#0E0B22", GlazeColor.Black),
-        Surface: GlazeColor.ParseHex("#171332", GlazeColor.Black),
-        Elevated: GlazeColor.ParseHex("#221C48", GlazeColor.Black),
-        Border: GlazeColor.ParseHex("#40B4A4FF", GlazeColor.Black),
-        Glass: GlazeColor.ParseHex("#8C211B45", GlazeColor.Black),
-        TextPrimary: GlazeColor.ParseHex("#F8F4FF", GlazeColor.White),
-        TextSecondary: GlazeColor.ParseHex("#C6C0EC", GlazeColor.White),
+        Background: GlazeColor.ParseHex("#101119", GlazeColor.Black),
+        Surface: GlazeColor.ParseHex("#191B27", GlazeColor.Black),
+        Elevated: GlazeColor.ParseHex("#252838", GlazeColor.Black),
+        Border: GlazeColor.ParseHex("#40A99AFF", GlazeColor.Black),
+        Glass: GlazeColor.ParseHex("#8C191B27", GlazeColor.Black),
+        TextPrimary: GlazeColor.ParseHex("#F5F6FC", GlazeColor.White),
+        TextSecondary: GlazeColor.ParseHex("#AFB4CA", GlazeColor.White),
         TextMuted: GlazeColor.ParseHex("#918BBB", GlazeColor.White),
-        DefaultAccent: GlazeColor.ParseHex("#B4A4FF", GlazeColor.White),
+        DefaultAccent: GlazeColor.ParseHex("#A99AFF", GlazeColor.White),
         AccentForeground: GlazeColor.ParseHex("#C9BEFF", GlazeColor.White));
 
     public static bool UseLightInsets(bool lightTheme, double? backgroundLuminance) =>

@@ -90,7 +90,7 @@
                             PointerReleased="OnShelfDragReleased" PointerCanceled="OnShelfDragEnded" PointerCaptureLost="OnShelfDragEnded"
                             ToolTipService.ToolTip="Перетащить панель">
                         <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
-                            <TextBlock Text="⠿" Foreground="{StaticResource GlazePopoverSecondary}" FontSize="14"/>
+                            <Viewbox Width="18" Height="18"><Path Style="{StaticResource AuroraGrip}" Stroke="{StaticResource GlazePopoverSecondary}" /></Viewbox>
                             <TextBlock x:Name="Heading" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource GlazePopoverPrimary}"/>
                         </StackPanel>
                     </Border>
@@ -100,11 +100,11 @@
                     </Button>
                     <Button Style="{StaticResource ShelfAction}" Background="{StaticResource GlazePopoverElevated}" Foreground="{StaticResource GlazePopoverPrimary}" x:Name="ShelfResetButton" Grid.Column="2" Padding="6,3" Click="OnResetShelfPosition"
                             ToolTipService.ToolTip="Вернуть под верхнюю панель" AutomationProperties.Name="Вернуть под верхнюю панель" IsEnabled="False">
-                        <FontIcon Glyph="&#xE72B;" FontSize="12" Foreground="{StaticResource GlazePopoverPrimary}"/>
+                        <Viewbox Width="16" Height="16"><Path Style="{StaticResource AuroraBack}" Stroke="{StaticResource GlazePopoverPrimary}" /></Viewbox>
                     </Button>
                     <Button Style="{StaticResource ShelfAction}" Background="{StaticResource GlazePopoverElevated}" Foreground="{StaticResource GlazePopoverPrimary}" x:Name="ShelfCloseButton" Grid.Column="3" Padding="6,3" Click="OnCloseShelf"
                             ToolTipService.ToolTip="Закрыть панель" AutomationProperties.Name="Закрыть панель">
-                        <FontIcon Glyph="&#xE711;" FontSize="12" Foreground="{StaticResource GlazePopoverPrimary}"/>
+                        <Viewbox Width="16" Height="16"><Path Style="{StaticResource AuroraClose}" Stroke="{StaticResource GlazePopoverPrimary}" /></Viewbox>
                     </Button>
                 </Grid>
                 <TextBlock x:Name="Subtitle" FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource GlazePopoverSecondary}"/>
@@ -114,7 +114,7 @@
                             PointerPressed="OnShelfDragPressed" PointerMoved="OnShelfDragMoved"
                             PointerReleased="OnShelfDragReleased" PointerCanceled="OnShelfDragEnded" PointerCaptureLost="OnShelfDragEnded"
                             ToolTipService.ToolTip="Перетащить предпросмотр">
-                        <TextBlock Text="⠿" Foreground="{StaticResource GlazePopoverSecondary}" VerticalAlignment="Center"/>
+                        <Viewbox Width="18" Height="18"><Path Style="{StaticResource AuroraGrip}" Stroke="{StaticResource GlazePopoverSecondary}" /></Viewbox>
                     </Border>
                     <Button Style="{StaticResource ShelfAction}" Background="{StaticResource GlazePopoverElevated}" Foreground="{StaticResource GlazePopoverPrimary}" x:Name="MiniResetSize" Grid.Column="1" Padding="6,3" Click="OnResetMiniSize"
                             ToolTipService.ToolTip="Сбросить размер" AutomationProperties.Name="Сбросить размер" IsEnabled="False">
@@ -131,17 +131,17 @@
                     </Button>
                     <Button Style="{StaticResource ShelfAction}" Background="{StaticResource GlazePopoverElevated}" Foreground="{StaticResource GlazePopoverPrimary}" Grid.Column="4" Padding="6,3" Click="OnExitPreviewOnly"
                             ToolTipService.ToolTip="Вернуть управление" AutomationProperties.Name="Вернуть управление">
-                        <FontIcon Glyph="&#xE72B;" FontSize="12" Foreground="{StaticResource GlazePopoverPrimary}"/>
+                        <Viewbox Width="16" Height="16"><Path Style="{StaticResource AuroraBack}" Stroke="{StaticResource GlazePopoverPrimary}" /></Viewbox>
                     </Button>
                 </Grid>
                 <Grid x:Name="ShelfToolbar" ColumnSpacing="5">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <Button Style="{StaticResource ShelfAction}" Background="{StaticResource GlazePopoverElevated}" Foreground="{StaticResource GlazePopoverPrimary}" Content="Все" Click="OnShelfOverview" AutomationProperties.Name="Все слоты" CornerRadius="8"/>
+                    <Button Style="{StaticResource ShelfAction}" Background="{StaticResource GlazePopoverElevated}" Foreground="{StaticResource GlazePopoverPrimary}" Content="Все" Click="OnShelfOverview" AutomationProperties.Name="Все слоты" CornerRadius="12"/>
                     <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
                         <StackPanel x:Name="SlotStrip" Orientation="Horizontal" Spacing="4"/>
                     </ScrollViewer>
-                    <Button Style="{StaticResource ShelfAction}" Background="{StaticResource GlazePopoverElevated}" Foreground="{StaticResource GlazePopoverPrimary}" Grid.Column="2" Content="+" Click="OnAddShelfSlot" AutomationProperties.Name="Добавить слот" CornerRadius="8"/>
-                    <Button Style="{StaticResource ShelfAction}" Background="{StaticResource GlazePopoverElevated}" Foreground="{StaticResource GlazePopoverPrimary}" x:Name="RemoveSlotButton" Grid.Column="3" Content="×" Click="OnRemoveShelfSlot" AutomationProperties.Name="Удалить выбранный слот" CornerRadius="8" IsEnabled="False"/>
+                    <Button Style="{StaticResource ShelfAction}" Background="{StaticResource GlazePopoverElevated}" Foreground="{StaticResource GlazePopoverPrimary}" Grid.Column="2"  Click="OnAddShelfSlot" AutomationProperties.Name="Добавить слот" CornerRadius="12"><Viewbox Width="16" Height="16"><Path Style="{StaticResource AuroraAdd}" Stroke="{StaticResource GlazePopoverPrimary}"/></Viewbox></Button>
+                    <Button Style="{StaticResource ShelfAction}" Background="{StaticResource GlazePopoverElevated}" Foreground="{StaticResource GlazePopoverPrimary}" x:Name="RemoveSlotButton" Grid.Column="3"  Click="OnRemoveShelfSlot" AutomationProperties.Name="Удалить выбранный слот" CornerRadius="12" IsEnabled="False"><Viewbox Width="16" Height="16"><Path Style="{StaticResource AuroraClose}" Stroke="{StaticResource GlazePopoverPrimary}"/></Viewbox></Button>
                 </Grid>
                 <StackPanel x:Name="Rows" Spacing="5"/>
                 <StackPanel x:Name="Editor" Visibility="Collapsed" Spacing="7">
@@ -179,7 +179,7 @@
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <TextBlock x:Name="PreviewTitle" VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                                    Foreground="{StaticResource GlazePopoverPrimary}"/>
-                        <Button Style="{StaticResource ShelfAction}" Background="{StaticResource GlazePopoverElevated}" Foreground="{StaticResource GlazePopoverPrimary}" Grid.Column="1" Click="OnOpenPreviewExternally" Padding="7,3" CornerRadius="8">
+                        <Button Style="{StaticResource ShelfAction}" Background="{StaticResource GlazePopoverElevated}" Foreground="{StaticResource GlazePopoverPrimary}" Grid.Column="1" Click="OnOpenPreviewExternally" Padding="7,3" CornerRadius="12">
                             <TextBlock Text="Открыть отдельно" Foreground="{StaticResource GlazePopoverPrimary}"/>
                         </Button>
                         <Button x:Name="EditSlotButton" Style="{StaticResource ShelfAction}" Grid.Column="2" Padding="6,3" Click="OnEditShelfSlot"

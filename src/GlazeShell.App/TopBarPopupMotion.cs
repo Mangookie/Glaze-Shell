@@ -7,7 +7,7 @@ namespace GlazeShell.App;
 
 internal static class TopBarPopupMotion
 {
-    internal const double HideMilliseconds = 255;
+    internal const double HideMilliseconds = 150;
     private static readonly ConditionalWeakTable<UIElement, Storyboard> Running = new();
 
     internal static void Show(UIElement element, bool reduceMotion, bool expand = false, bool slide = true) =>
@@ -43,7 +43,7 @@ internal static class TopBarPopupMotion
         var scale = expand && !reversing ? 0.9 : previousTransform?.ScaleY ?? 1;
         var translation = new CompositeTransform { TranslateY = fromOffset, ScaleY = scale };
         element.RenderTransform = translation;
-        var time = TimeSpan.FromMilliseconds(showing ? 300 : HideMilliseconds);
+        var time = TimeSpan.FromMilliseconds(showing ? 220 : HideMilliseconds);
         var storyboard = new Storyboard();
         var slideAnimation = new DoubleAnimation
         {

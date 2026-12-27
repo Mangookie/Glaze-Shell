@@ -46,6 +46,9 @@ public sealed partial class SettingsWindow : Window
         _themes.ApplyFromSettings(Root);
         _themes.ApplyTitleBar(this);
         var applied = settings.GetSettings();
+        StylePreview.Navigate += NavigateTo;
+        StylePreview.Update(applied);
+        UpdatePreview();
         _settingsChanged = events.Subscribe<SettingsChanged>(change =>
         {
             void Refresh()
@@ -53,6 +56,7 @@ public sealed partial class SettingsWindow : Window
                 var current = settings.GetSettings();
                 var impact = SettingsImpacts.Between(applied, current);
                 applied = current;
+                StylePreview.Update(current);
                 if ((impact & (SettingsImpact.Palette | SettingsImpact.Motion | SettingsImpact.TopBarMaterial |
                     SettingsImpact.DockMaterial | SettingsImpact.StartMaterial)) == 0) return;
                 _themes.ApplyFromSettings(Root);
@@ -71,8 +75,22 @@ public sealed partial class SettingsWindow : Window
 
     public SettingsViewModel ViewModel { get; }
 
+    internal void NavigateTo(string page)
+    {
+        if (ViewModel.Pages.FirstOrDefault(item => item.Id == page) is not { } target) return;
+        ViewModel.SearchText = string.Empty;
+        ViewModel.SelectedPage = target;
+    }
+
+    private void UpdatePreview() =>
+        StylePreview.Visibility = ViewModel.SearchText.Length == 0 &&
+            ViewModel.SelectedPage?.Id is SettingsCatalog.AppearancePageId or SettingsCatalog.DockPageId
+                or SettingsCatalog.TopBarPageId or SettingsCatalog.TransparencyPageId
+            ? Visibility.Visible : Visibility.Collapsed;
+
     private void OnPageChanged(object? sender, PropertyChangedEventArgs args)
     {
+        if (args.PropertyName is nameof(SettingsViewModel.SelectedPage) or nameof(SettingsViewModel.SearchText)) UpdatePreview();
         if (args.PropertyName != nameof(SettingsViewModel.SelectedPage)) return;
         _ = SettingsPageScroll.ChangeView(null, 0, null, disableAnimation: true);
         AnimatePage();
@@ -83,7 +101,7 @@ public sealed partial class SettingsWindow : Window
         if (!SettingsPageBody.IsLoaded) return;
         StopPageMotion();
         if (_themes.ReduceMotion) return;
-        var time = TimeSpan.FromMilliseconds(165);
+        var time = TimeSpan.FromMilliseconds(200);
         var fade = new DoubleAnimation { From = 0.84, To = 1, Duration = time, FillBehavior = FillBehavior.Stop };
         var move = new DoubleAnimation
         {
@@ -107,7 +125,23 @@ public sealed partial class SettingsWindow : Window
         _pageMotion = null;
     }
 
-    private void OnResetPageClick(object sender, RoutedEventArgs e) => ViewModel.ResetSelectedPage();
+    private async void OnResetPageClick(object sender, RoutedEventArgs e)
+    {
+        var page = ViewModel.SelectedPage;
+        if (page is null) return;
+        var dialog = new Microsoft.UI.Xaml.Controls.ContentDialog
+        {
+            XamlRoot = Root.XamlRoot,
+            Title = $"Сбросить раздел «{page.Title}»?",
+            Content = "Параметры этого раздела вернутся к исходным значениям.",
+            PrimaryButtonText = "Сбросить",
+            CloseButtonText = "Отмена",
+            DefaultButton = Microsoft.UI.Xaml.Controls.ContentDialogButton.Close,
+        };
+        ThemeApplicator.PrepareGlazeDialog(dialog, Root);
+        if (await dialog.ShowAsync() == Microsoft.UI.Xaml.Controls.ContentDialogResult.Primary && ViewModel.SelectedPage == page)
+            ViewModel.ResetSelectedPage();
+    }
 
     private void OnTouchpadSettingsClick(object sender, RoutedEventArgs e) =>
         ShellTargets.Open("ms-settings:devices-touchpad");

@@ -21,7 +21,7 @@
         <!--  Панель: навигация, заголовок, сортировка и вид списка.  -->
         <Border
             Grid.Row="0"
-            Padding="14,12"
+            Padding="18,14"
             Background="{StaticResource GlazeSurfaceBrush}"
             BorderBrush="{StaticResource GlazeBorderBrush}"
             BorderThickness="0,0,0,1">
@@ -42,7 +42,7 @@
                         IsEnabled="{x:Bind ViewModel.CanGoBack, Mode=OneWay}"
                         Style="{StaticResource GlazeIconButtonStyle}"
                         ToolTipService.ToolTip="Назад">
-                        <FontIcon FontSize="15" Glyph="&#xE72B;" />
+                        <Viewbox Width="19" Height="19"><Path Style="{StaticResource AuroraBack}" Stroke="{StaticResource GlazeTextPrimaryBrush}" /></Viewbox>
                     </Button>
                     <Button
                         AutomationProperties.Name="Вперёд"
@@ -50,7 +50,7 @@
                         IsEnabled="{x:Bind ViewModel.CanGoForward, Mode=OneWay}"
                         Style="{StaticResource GlazeIconButtonStyle}"
                         ToolTipService.ToolTip="Вперёд">
-                        <FontIcon FontSize="15" Glyph="&#xE72A;" />
+                        <Viewbox Width="19" Height="19"><Path Style="{StaticResource AuroraForward}" Stroke="{StaticResource GlazeTextPrimaryBrush}" /></Viewbox>
                     </Button>
                     <Button
                         AutomationProperties.Name="На уровень выше"
@@ -58,14 +58,14 @@
                         IsEnabled="{x:Bind ViewModel.CanGoUp, Mode=OneWay}"
                         Style="{StaticResource GlazeIconButtonStyle}"
                         ToolTipService.ToolTip="На уровень выше">
-                        <FontIcon FontSize="15" Glyph="&#xE74A;" />
+                        <Viewbox Width="19" Height="19"><Path Style="{StaticResource AuroraUp}" Stroke="{StaticResource GlazeTextPrimaryBrush}" /></Viewbox>
                     </Button>
                     <Button
                         AutomationProperties.Name="Обновить"
                         Click="OnRefreshClick"
                         Style="{StaticResource GlazeIconButtonStyle}"
                         ToolTipService.ToolTip="Обновить">
-                        <FontIcon FontSize="15" Glyph="&#xE72C;" />
+                        <Viewbox Width="19" Height="19"><Path Style="{StaticResource AuroraRefresh}" Stroke="{StaticResource GlazeTextPrimaryBrush}" /></Viewbox>
                     </Button>
                     <Button
                         AutomationProperties.Name="Добавить текущую папку в избранное"
@@ -206,7 +206,7 @@
                                                 CornerRadius="6"
                                                 ToolTipService.ToolTip="Убрать из избранного"
                                                 Visibility="{x:Bind IsFavorite}">
-                                                <FontIcon FontSize="11" Glyph="&#xE711;" />
+                                                <Viewbox Width="15" Height="15"><Path Style="{StaticResource AuroraClose}" Stroke="{StaticResource GlazeTextPrimaryBrush}" /></Viewbox>
                                             </Button>
                                         </Grid>
                                     </DataTemplate>

@@ -830,7 +830,7 @@ public sealed class ThemeApplicator
             var accent = palette.DefaultAccent;
 
             dialog.RequestedTheme = highContrast ? ElementTheme.Default : ResolveElementTheme(palette);
-            dialog.CornerRadius = new CornerRadius(14);
+            dialog.CornerRadius = new CornerRadius(24);
             dialog.Resources["OverlayCornerRadius"] = dialog.CornerRadius;
             dialog.Resources["ContentDialogBorderBrush"] = new SolidColorBrush(border);
             dialog.Resources["ContentDialogForeground"] = new SolidColorBrush(ink);

@@ -21,7 +21,7 @@
         <!--  Заголовок: имя файла, вид/размер/дата и закрытие.  -->
         <Border
             Grid.Row="0"
-            Padding="18,14"
+            Padding="22,16"
             Background="{StaticResource GlazeSurfaceBrush}"
             BorderBrush="{StaticResource GlazeBorderBrush}"
             BorderThickness="0,0,0,1">
@@ -33,7 +33,7 @@
 
                 <StackPanel VerticalAlignment="Center" Spacing="2">
                     <TextBlock
-                        FontSize="16"
+                        FontSize="18"
                         FontWeight="SemiBold"
                         Foreground="{StaticResource GlazeTextPrimaryBrush}"
                         Text="{x:Bind ViewModel.Title, Mode=OneWay}"
@@ -52,13 +52,13 @@
                     Click="OnCloseClick"
                     Style="{StaticResource GlazeIconButtonStyle}"
                     ToolTipService.ToolTip="Закрыть (Esc или пробел)">
-                    <FontIcon FontSize="14" Glyph="&#xE711;" />
+                    <Viewbox Width="18" Height="18"><Path Style="{StaticResource AuroraClose}" Stroke="{StaticResource GlazeTextPrimaryBrush}" /></Viewbox>
                 </Button>
             </Grid>
         </Border>
 
         <!--  Содержимое: картинка, текст, сводка папки или глиф с метаданными.  -->
-        <Grid Grid.Row="1" Padding="18">
+        <Grid Grid.Row="1" Padding="22" Background="{StaticResource GlazeSurfaceBrush}" CornerRadius="18" Margin="12">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
@@ -155,7 +155,7 @@
                         Style="{StaticResource GlazeToolbarButtonStyle}"
                         ToolTipService.ToolTip="Скопировать полный путь в буфер обмена">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon FontSize="13" Glyph="&#xE8C8;" />
+                            <Viewbox Width="17" Height="17"><Path Style="{StaticResource AuroraCopy}" Stroke="{StaticResource GlazeTextPrimaryBrush}" /></Viewbox>
                             <TextBlock FontSize="12" Text="Копировать путь" />
                         </StackPanel>
                     </Button>

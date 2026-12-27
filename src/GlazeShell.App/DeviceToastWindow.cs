@@ -133,8 +133,8 @@ internal sealed class DeviceToastWindow : Window
 
         _root = new Border
         {
-            Padding = new Thickness(14, 8, 14, 8),
-            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(18, 8, 18, 8),
+            CornerRadius = new CornerRadius(22),
             BorderThickness = new Thickness(1),
             Child = _single,
         };

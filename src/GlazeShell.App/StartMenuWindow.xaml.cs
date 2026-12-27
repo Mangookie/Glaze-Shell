@@ -25,9 +25,9 @@ namespace GlazeShell.App;
 
 public sealed partial class StartMenuWindow : Window
 {
-    private const int WidthDips = 420;
-    private const int MaximumWidthDips = 480;
-    private const int TileIconDips = 32;
+    private const int WidthDips = 520;
+    private const int MaximumWidthDips = 640;
+    private const int TileIconDips = 46;
 
     private const int HeightDips = 580;
     private const int MinimumWidthDips = 350;
@@ -37,10 +37,10 @@ public sealed partial class StartMenuWindow : Window
     private const int ScreenMarginDips = 14;
     private const int DragThresholdPixels = 4;
 
-    private const int TileMinimumWidthDips = 84;
-    private const int CornerRadiusDips = 16;
-    private const double SlideInMilliseconds = 360;
-    private const double SlideOutMilliseconds = 280;
+    private const int TileMinimumWidthDips = 92;
+    private const int CornerRadiusDips = 24;
+    private const double SlideInMilliseconds = 260;
+    private const double SlideOutMilliseconds = 145;
     private const double ResetMilliseconds = 385;
 
     private readonly ThemeApplicator _themes;
@@ -769,6 +769,12 @@ public sealed partial class StartMenuWindow : Window
     {
         var trimmed = query?.Trim();
         var searching = !string.IsNullOrEmpty(trimmed);
+        var template = (DataTemplate)Root.Resources[searching ? "StartResultTemplate" : "StartTileTemplate"];
+        if (AppsGrid.ItemTemplate != template)
+        {
+            AppsGrid.ItemTemplate = template;
+            if (AppsGrid.ItemsPanelRoot is ItemsWrapGrid panel) UpdateAppTileWidth(panel);
+        }
         var pinned = !searching && PinnedButton.IsChecked == true;
         IEnumerable<StartMenuItemViewModel> matches = _items;
 
@@ -797,7 +803,14 @@ public sealed partial class StartMenuWindow : Window
             : !_catalogReady ? "Загрузка приложений…"
             : searching ? "Ничего не найдено"
             : pinned ? "Закрепите приложение через контекстное меню" : "Нет приложений";
+        ClearQuery.Visibility = searching && visible.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyText.Visibility = AppsGrid.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OnClearQuery(object sender, RoutedEventArgs args)
+    {
+        SearchBox.Text = string.Empty;
+        SearchBox.Focus(FocusState.Keyboard);
     }
 
     private void OnSearchTextChanged(object sender, TextChangedEventArgs e) => ApplyFilter(SearchBox.Text);
@@ -1006,9 +1019,15 @@ public sealed partial class StartMenuWindow : Window
 
     private void OnKeyDown(object sender, KeyRoutedEventArgs args)
     {
-        if (args.Key == VirtualKey.Escape && _powerDialog is null)
+        if (args.Key == VirtualKey.K && Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control).HasFlag(global::Windows.UI.Core.CoreVirtualKeyStates.Down))
         {
-            HideMenu();
+            args.Handled = SearchBox.Focus(FocusState.Keyboard);
+            SearchBox.SelectAll();
+        }
+        else if (args.Key == VirtualKey.Escape && _powerDialog is null)
+        {
+            if (SearchBox.Text.Length > 0) SearchBox.Text = string.Empty;
+            else HideMenu();
             args.Handled = true;
         }
     }
@@ -1085,7 +1104,9 @@ public sealed partial class StartMenuWindow : Window
     {
         var width = AppsGrid.ActualWidth;
         if (width <= 0) return;
-        var columns = Math.Max(1, (int)(width / TileMinimumWidthDips));
+        var searching = !string.IsNullOrWhiteSpace(SearchBox.Text);
+        panel.ItemHeight = searching ? 60 : 104;
+        var columns = searching ? 1 : Math.Max(1, (int)(width / TileMinimumWidthDips));
         var scale = AppsGrid.XamlRoot?.RasterizationScale ?? _menuScale;
         panel.ItemWidth = Math.Max(1, Math.Floor(width * scale / columns) / scale);
     }
@@ -1157,7 +1178,7 @@ public sealed partial class StartMenuWindow : Window
             : GlazePalette.EnsureContrast(colors.TextPrimary, controlFill, hover, pressed);
         var controlSecondary = contrast ? ((SolidColorBrush)shared["GlazePanelCardTextSecondaryBrush"]).Color
             : GlazePalette.EnsureContrast(colors.TextSecondary, controlFill, hover, pressed);
-        var edge = contrast ? foreground : Microsoft.UI.Colors.Transparent;
+        var edge = contrast ? foreground : GlazePalette.WithAlpha(foreground, 34);
         var focus = contrast ? foreground : GlazePalette.EnsureContrast(colors.AccentForeground, controlFill, hover, pressed);
 
         StartBrush("StartInk").Color = foreground;
@@ -1182,7 +1203,7 @@ public sealed partial class StartMenuWindow : Window
     {
         var focused = SearchBox.FocusState != FocusState.Unfocused;
         SearchSurface.Background = StartBrush(focused ? "StartControlHover" : "StartControlFill");
-        SearchSurface.BorderBrush = StartBrush(focused && _themes.HighContrast ? "StartFocusInk" : "StartControlBorder");
+        SearchSurface.BorderBrush = StartBrush(focused ? "StartFocusInk" : "StartControlBorder");
     }
 
     private void OnMaterialChanged() => _ = DispatcherQueue.TryEnqueue(() =>

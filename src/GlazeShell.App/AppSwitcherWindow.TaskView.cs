@@ -16,7 +16,7 @@ internal sealed partial class AppSwitcherWindow
     private readonly Border _taskDesktopTray = new();
     private readonly Microsoft.UI.Xaml.Shapes.Path _taskDesktopTrayShape = new() { IsHitTestVisible = false };
     private readonly Border _taskDesktopHeader = new();
-    private const double TaskDesktopCaptionHeight = 30;
+    private const double TaskDesktopCaptionHeight = 34;
     private const double TaskDesktopSelectedScale = 1.06;
     private readonly Dictionary<Border, (CompositeTransform Transform, double From, double To, long Started)> _taskDesktopZooms = [];
     private UiFrameLoop? _taskDesktopZoomLoop;
@@ -68,7 +68,7 @@ internal sealed partial class AppSwitcherWindow
         if (width <= 0 || height <= 0) return;
 
         var shoulder = Math.Min(14, width / 8);
-        var radius = Math.Min(18, Math.Min((width - 2 * shoulder) / 2, height / 3));
+        var radius = Math.Min(24, Math.Min((width - 2 * shoulder) / 2, height / 3));
         var figure = new PathFigure { StartPoint = new Point(0, 0), IsClosed = true, IsFilled = true };
         void Line(double x, double y) => figure.Segments.Add(new LineSegment { Point = new Point(x, y) });
         void Curve(double cx, double cy, double x, double y) => figure.Segments.Add(
@@ -139,7 +139,7 @@ internal sealed partial class AppSwitcherWindow
         if (_taskDesktopZooms.Count == 0) _taskDesktopZoomLoop?.Stop();
     }
 
-    private static void ClipTaskDesktopCard(FrameworkElement preview, float radius = 11)
+    private static void ClipTaskDesktopCard(FrameworkElement preview, float radius = 14)
     {
         var visual = Microsoft.UI.Xaml.Hosting.ElementCompositionPreview.GetElementVisual(preview);
         var clip = visual.Compositor.CreateRoundedRectangleGeometry();
@@ -153,7 +153,7 @@ internal sealed partial class AppSwitcherWindow
 
     private Canvas BuildTaskDesktopScene(IReadOnlyList<DesktopWindowInfo> windows, DesktopCardBrushes palette)
     {
-        var surface = new Canvas { Margin = new Thickness(10, 10, 10, 29), IsHitTestVisible = false, UseLayoutRounding = true };
+        var surface = new Canvas { Margin = new Thickness(10, 10, 10, TaskDesktopCaptionHeight - 1), IsHitTestVisible = false, UseLayoutRounding = true };
         var scene = new TaskDesktopScene(surface);
         _taskDesktopScenes.Add(scene);
         var placeholderFill = _themes.HighContrast ? palette.Fill : new SolidColorBrush(

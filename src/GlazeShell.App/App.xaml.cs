@@ -425,6 +425,11 @@ public partial class App : Application
         // Кнопка «Проводник» в главном окне и команда open-explorer в Glance ведут в одно окно.
         window.ExplorerRequested += (_, path) => OpenExplorer(path);
         window.SettingsRequested += (_, _) => OpenSettings();
+        window.SettingsPageRequested += page =>
+        {
+            OpenSettings();
+            _settingsWindow?.NavigateTo(page);
+        };
 
         // Кнопка «Восстановить UI» в главном окне возвращает системный интерфейс на место.
         window.RecoveryRequested += (_, _) => RestoreWindowsUi("the main window");

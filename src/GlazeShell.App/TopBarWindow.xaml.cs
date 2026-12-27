@@ -590,7 +590,7 @@ public sealed partial class TopBarWindow : Window
 
     internal void ShowDesktopChanged(Guid id, string name)
     {
-        if (_closed || _monitorTarget.Target is not { } monitor)
+        if (_closed || _taskViewBarVisible || _overviewVisible || _monitorTarget.Target is not { } monitor)
         {
             return;
         }

@@ -172,7 +172,17 @@ public sealed class DockItemViewModel : INotifyPropertyChanged
         }
     }
 
-    public string ToolTip => _windowCount > 1 ? $"{Name} — окон: {_windowCount}" : Name;
+    public string AlertCount => IsStart && ClockAlerts.NewCount > 0 ? ClockAlerts.NewCount.ToString(CultureInfo.CurrentCulture) : string.Empty;
+    public bool HasAlerts => IsStart && ClockAlerts.NewCount > 0;
+
+    internal void RefreshAlerts()
+    {
+        OnPropertyChanged(nameof(AlertCount));
+        OnPropertyChanged(nameof(HasAlerts));
+        OnPropertyChanged(nameof(ToolTip));
+    }
+
+    public string ToolTip => HasAlerts ? $"{Name} · Сигналы часов: {AlertCount}" : _windowCount > 1 ? $"{Name} — окон: {_windowCount}" : Name;
 
     public string PinLabel => IsPinned ? "Открепить из Dock" : "Закрепить в Dock";
 
@@ -347,6 +357,7 @@ public sealed class DockViewModel : IDisposable
         _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
         ArgumentNullException.ThrowIfNull(events);
 
+        ClockAlerts.Changed += OnAlertsChanged;
         _runningRefresh = new EventCoalescer(
             RunningRefreshDelay,
             QueueRebuild,
@@ -886,6 +897,7 @@ public sealed class DockViewModel : IDisposable
         _initialized = false;
         _iconLoads.Clear();
         _settingsChanged.Dispose();
+        ClockAlerts.Changed -= OnAlertsChanged;
         _runningRefresh.Dispose();
         _windowOpened.Dispose();
         _windowClosed.Dispose();
@@ -1271,6 +1283,11 @@ public sealed class DockViewModel : IDisposable
         }
 
         return desired;
+    }
+
+    private void OnAlertsChanged()
+    {
+        if (_itemsByKey.TryGetValue("start", out var item)) item.RefreshAlerts();
     }
 
     private DockItemViewModel GetOrCreateStart()

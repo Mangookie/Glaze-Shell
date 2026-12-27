@@ -9,11 +9,11 @@
 
     <Grid x:Name="Root" KeyDown="OnKeyDown" UseLayoutRounding="True">
         <Grid.Resources>
-            <SolidColorBrush x:Key="StartInk" Color="#F8F4FF" />
-            <SolidColorBrush x:Key="StartSecondaryInk" Color="#C6C0EC" />
-            <SolidColorBrush x:Key="StartControlInk" Color="#F8F4FF" />
-            <SolidColorBrush x:Key="StartControlSecondaryInk" Color="#C6C0EC" />
-            <SolidColorBrush x:Key="StartControlFill" Color="#221C48" />
+            <SolidColorBrush x:Key="StartInk" Color="#F5F6FC" />
+            <SolidColorBrush x:Key="StartSecondaryInk" Color="#AFB4CA" />
+            <SolidColorBrush x:Key="StartControlInk" Color="#F5F6FC" />
+            <SolidColorBrush x:Key="StartControlSecondaryInk" Color="#AFB4CA" />
+            <SolidColorBrush x:Key="StartControlFill" Color="#252838" />
             <SolidColorBrush x:Key="StartControlBorder" Color="Transparent" />
             <SolidColorBrush x:Key="StartFocusInk" Color="#C9BEFF" />
             <SolidColorBrush x:Key="StartControlHover" Color="#322851" />
@@ -77,14 +77,59 @@
                         Foreground="{TemplateBinding Foreground}" />
                 </Border>
             </ControlTemplate>
+            <DataTemplate x:Key="StartTileTemplate">
+                <Grid
+                    AutomationProperties.Name="{Binding Name}"
+                    ToolTipService.ToolTip="{Binding Name}"
+                    Padding="4,8,4,6"
+                    RowSpacing="6">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="48" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Viewbox Width="26" Height="26" Visibility="{Binding PlaceholderVisibility}"><Path Style="{StaticResource AuroraWindow}" Stroke="{StaticResource StartSecondaryInk}" /></Viewbox>
+                    <Image
+                        Width="46"
+                        Height="46"
+                        Source="{Binding Icon}"
+                        Stretch="Uniform" />
+                    <TextBlock Grid.Row="1"
+                        FontSize="12"
+                        Foreground="{StaticResource StartInk}"
+                        LineHeight="16"
+                        MaxLines="2"
+                        Text="{Binding Name}"
+                        TextAlignment="Center"
+                        TextWrapping="Wrap"
+                        TextTrimming="CharacterEllipsis" />
+                </Grid>
+            </DataTemplate>
+            <DataTemplate x:Key="StartResultTemplate">
+                <Grid Padding="12,6" ColumnSpacing="12" AutomationProperties.Name="{Binding Name}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="36" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Path Style="{StaticResource AuroraWindow}" Stroke="{StaticResource StartSecondaryInk}" Visibility="{Binding PlaceholderVisibility}" />
+                    <Image Width="32" Height="32" Source="{Binding Icon}" Stretch="Uniform" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{StaticResource StartInk}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding ExecutablePath}" FontSize="12" Foreground="{StaticResource StartSecondaryInk}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <Viewbox Grid.Column="2" Width="18" Height="18">
+                        <Path Style="{StaticResource AuroraForward}" Stroke="{StaticResource StartSecondaryInk}" />
+                    </Viewbox>
+                </Grid>
+            </DataTemplate>
         </Grid.Resources>
         <Border
             x:Name="Panel"
             Background="{StaticResource GlazeStartMenuGlassBrush}"
             BorderBrush="{StaticResource StartControlBorder}"
             BorderThickness="1"
-            CornerRadius="16">
-            <Grid Padding="16,16,16,14">
+            CornerRadius="24">
+            <Grid Padding="18,18,18,14">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -93,7 +138,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Grid Margin="0,0,0,12" ColumnSpacing="8">
+                <Grid Grid.Row="1" Margin="4,0,0,8" ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
@@ -111,10 +156,9 @@
                         PointerReleased="OnDragReleased"
                         PointerCanceled="OnDragCaptureLost"
                         PointerCaptureLost="OnDragCaptureLost">
-                        <FontIcon FontSize="14" Glyph="&#xE76F;"
-                            Foreground="{StaticResource StartSecondaryInk}" />
+                        <Viewbox Width="18" Height="18"><Path Style="{StaticResource AuroraGrip}" Stroke="{StaticResource StartSecondaryInk}" /></Viewbox>
                         <TextBlock
-                            FontSize="23"
+                            FontSize="18"
                             FontWeight="SemiBold"
                             Foreground="{StaticResource StartInk}"
                             Text="Приложения" />
@@ -125,26 +169,26 @@
                         HorizontalAlignment="Right"
                         VerticalAlignment="Center"
                         Template="{StaticResource StartButtonTemplate}"
-                        CornerRadius="10"
+                        CornerRadius="14"
                         BorderThickness="1"
-                        Padding="10,4"
+                        Padding="12,7"
                         HorizontalContentAlignment="Center"
                         UseSystemFocusVisuals="True"
                         AutomationProperties.Name="Закреплённые"
                         Checked="OnPinnedFilterChanged"
                         Unchecked="OnPinnedFilterChanged"
                         ToolTipService.ToolTip="Приложения, закреплённые в Dock">
-                        <TextBlock Text="Закреплённые" Foreground="{StaticResource StartControlInk}" />
+                        <TextBlock Text="Из Dock" Foreground="{StaticResource StartControlInk}" />
                     </ToggleButton>
                 </Grid>
 
                 <!--  Поиск: рамка с иконкой и полем без собственной рамки.  -->
                 <Border
                     x:Name="SearchSurface"
-                    Grid.Row="1"
+                    MinHeight="48"
                     Margin="0,0,0,12"
                     Padding="12,4,12,4"
-                    CornerRadius="12"
+                    CornerRadius="18"
                     Background="{StaticResource StartControlFill}"
                     BorderBrush="{StaticResource StartControlBorder}"
                     BorderThickness="1">
@@ -153,18 +197,13 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <FontIcon
-                            Grid.Column="0"
-                            VerticalAlignment="Center"
-                            FontSize="14"
-                            Foreground="{StaticResource StartControlSecondaryInk}"
-                            Glyph="&#xE721;" />
+                        <Viewbox Width="18" Height="18"><Path Style="{StaticResource AuroraSearch}" Stroke="{StaticResource StartControlSecondaryInk}" /></Viewbox>
                         <TextBox
                             Grid.Column="1"
                             x:Name="SearchBox"
                             Background="Transparent"
                             BorderThickness="0"
-                            FontSize="14"
+                            FontSize="16"
                             Foreground="{StaticResource StartControlInk}"
                             IsSpellCheckEnabled="False"
                             PlaceholderForeground="{StaticResource StartControlSecondaryInk}"
@@ -181,13 +220,14 @@
                 <TextBlock
                     x:Name="ResultsLabel"
                     Grid.Row="2"
-                    Margin="0,0,0,8"
+                    Margin="6,0,0,8"
                     FontSize="12"
                     Foreground="{StaticResource StartSecondaryInk}" />
 
                 <Grid Grid.Row="3">
                     <GridView
                             x:Name="AppsGrid"
+                            ItemTemplate="{StaticResource StartTileTemplate}"
                             Padding="0"
                             ScrollViewer.VerticalScrollBarVisibility="Hidden"
                             SizeChanged="OnAppsGridSizeChanged"
@@ -197,7 +237,7 @@
                             RightTapped="OnAppItemRightTapped">
                             <GridView.ItemsPanel>
                                 <ItemsPanelTemplate>
-                                    <ItemsWrapGrid Orientation="Horizontal" ItemHeight="90" Loaded="OnAppsPanelLoaded" />
+                                    <ItemsWrapGrid Orientation="Horizontal" ItemHeight="104" Loaded="OnAppsPanelLoaded" />
                                 </ItemsPanelTemplate>
                             </GridView.ItemsPanel>
                             <GridView.ItemContainerStyle>
@@ -208,39 +248,10 @@
                                     <Setter Property="VerticalContentAlignment" Value="Stretch" />
                                 </Style>
                             </GridView.ItemContainerStyle>
-                            <GridView.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid
-                                        AutomationProperties.Name="{Binding Name}"
-                                        ToolTipService.ToolTip="{Binding Name}"
-                                        Padding="4,10,4,6"
-                                        RowSpacing="6">
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="36" />
-                                            <RowDefinition Height="*" />
-                                        </Grid.RowDefinitions>
-                                        <FontIcon FontSize="22" Glyph="&#xE71D;"
-                                            Foreground="{StaticResource StartSecondaryInk}"
-                                            Visibility="{Binding PlaceholderVisibility}" />
-                                        <Image
-                                            Width="32"
-                                            Height="32"
-                                            Source="{Binding Icon}"
-                                            Stretch="Uniform" />
-                                        <TextBlock Grid.Row="1"
-                                            FontSize="11"
-                                            Foreground="{StaticResource StartInk}"
-                                            LineHeight="15"
-                                            MaxLines="2"
-                                            Text="{Binding Name}"
-                                            TextAlignment="Center"
-                                            TextWrapping="Wrap"
-                                            TextTrimming="CharacterEllipsis" />
-                                    </Grid>
-                                </DataTemplate>
-                            </GridView.ItemTemplate>
+
                         </GridView>
 
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
                     <TextBlock
                         x:Name="EmptyText"
                         HorizontalAlignment="Center"
@@ -249,7 +260,10 @@
                         FontSize="12"
                         Foreground="{StaticResource StartSecondaryInk}"
                         Text="Ничего не найдено"
+                        MaxLines="2" TextTrimming="CharacterEllipsis"
                         Visibility="Collapsed" />
+                    <Button x:Name="ClearQuery" Content="Очистить поиск" Click="OnClearQuery" HorizontalAlignment="Center" Visibility="Collapsed" />
+                    </StackPanel>
                 </Grid>
 
                 <Border Grid.Row="4" Margin="0,10,0,0" Padding="0,12,0,0"
@@ -265,21 +279,24 @@
                             <Setter Property="HorizontalContentAlignment" Value="Center" />
                             <Setter Property="VerticalContentAlignment" Value="Center" />
                             <Setter Property="Padding" Value="10,0" />
-                            <Setter Property="CornerRadius" Value="10" />
+                            <Setter Property="CornerRadius" Value="12" />
                         </Style>
                         <Style x:Key="StartFooterIconButton" TargetType="Button" BasedOn="{StaticResource StartFooterButton}">
                             <Setter Property="Width" Value="36" />
                             <Setter Property="Padding" Value="0" />
                         </Style>
                     </Border.Resources>
-                    <Grid ColumnSpacing="10">
+                    <Grid ColumnSpacing="4">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel Orientation="Horizontal" Spacing="6">
+                        <StackPanel Orientation="Horizontal" Spacing="2">
                             <Button x:Name="StartHomeButton" Style="{StaticResource StartFooterButton}" Click="OnMainWindowClick" AutomationProperties.Name="Glaze Shell">
-                                <TextBlock Text="Glaze Shell" Foreground="{StaticResource StartControlInk}" />
+                                <StackPanel Orientation="Horizontal" Spacing="2">
+                                    <Image Source="ms-appx:///Assets/glaze-logo.png" Width="20" Height="20" />
+                                    <TextBlock Text="Glaze Shell" FontWeight="SemiBold" Foreground="{StaticResource StartControlInk}" />
+                                </StackPanel>
                             </Button>
                             <Button x:Name="ResetPositionButton" Style="{StaticResource StartFooterIconButton}"
                                 Click="OnResetPositionClick"
@@ -292,13 +309,13 @@
                                 </FontIcon>
                             </Button>
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
                             <Button x:Name="StartExplorerButton" Style="{StaticResource StartFooterIconButton}" Click="OnExplorerClick" AutomationProperties.Name="Проводник"
                                 ToolTipService.ToolTip="Проводник">
                                 <Image Width="21" Height="21"><Image.Source><SvgImageSource UriSource="ms-appx:///Assets/SystemIcons/explorer.svg" /></Image.Source></Image>
                             </Button>
                             <Button x:Name="StartFoldersButton" Style="{StaticResource StartFooterIconButton}" AutomationProperties.Name="Быстрые папки" ToolTipService.ToolTip="Быстрые папки">
-                                <FontIcon Foreground="{StaticResource StartControlInk}" FontSize="18" Glyph="&#xE8B9;" />
+                                <Viewbox Width="22" Height="22"><Path Style="{StaticResource AuroraFolder}" Stroke="{StaticResource StartControlInk}" /></Viewbox>
                                 <Button.Flyout>
                                     <MenuFlyout Placement="Top" Opened="OnFlyoutOpened" Closed="OnFlyoutClosed">
                                         <MenuFlyoutItem Text="Загрузки" Tag="shell:Downloads" Click="OnFolderClick" />
@@ -312,7 +329,7 @@
                                 <Image Width="21" Height="21"><Image.Source><SvgImageSource UriSource="ms-appx:///Assets/SystemIcons/settings.svg" /></Image.Source></Image>
                             </Button>
                             <Button x:Name="StartPowerButton" Style="{StaticResource StartFooterIconButton}" AutomationProperties.Name="Питание" ToolTipService.ToolTip="Питание">
-                                <FontIcon Foreground="{StaticResource StartControlInk}" FontSize="18" Glyph="&#xE7E8;" />
+                                <Viewbox Width="22" Height="22"><Path Style="{StaticResource AuroraPower}" Stroke="{StaticResource StartControlInk}" /></Viewbox>
                                 <Button.Flyout>
                                     <MenuFlyout Placement="Top" Opened="OnFlyoutOpened" Closed="OnFlyoutClosed">
                                         <MenuFlyoutItem Text="Заблокировать" Click="OnLockClick" />
@@ -332,9 +349,7 @@
             Background="Transparent" ToolTipService.ToolTip="Потяните угол, чтобы изменить ширину или высоту"
             PointerPressed="OnDragPressed" PointerMoved="OnDragMoved" PointerReleased="OnDragReleased"
             PointerCanceled="OnDragCaptureLost" PointerCaptureLost="OnDragCaptureLost">
-            <TextBlock Text="◢" FontSize="9" Margin="0,0,5,4" IsHitTestVisible="False"
-                HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                Foreground="{StaticResource StartSecondaryInk}" />
+            <Viewbox Width="16" Height="16" Margin="0,0,4,4" IsHitTestVisible="False"><Path Style="{StaticResource AuroraResize}" Stroke="{StaticResource StartSecondaryInk}" /></Viewbox>
         </Border>
     </Grid>
 </Window>

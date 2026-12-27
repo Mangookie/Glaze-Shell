@@ -74,7 +74,7 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Spacing="3">
-                    <TextBlock Text="КАЛЕНДАРЬ" FontSize="10" CharacterSpacing="180" FontWeight="SemiBold"
+                    <TextBlock Text="Календарь" FontSize="14" FontWeight="SemiBold"
                         Foreground="{StaticResource GlazePopoverAccent}" />
                     <TextBlock x:Name="HeaderText" FontSize="23" FontWeight="SemiBold"
                         Foreground="{StaticResource GlazePopoverPrimary}" TextTrimming="CharacterEllipsis" />
@@ -129,9 +129,9 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBox x:Name="SearchBox" PlaceholderText="Поиск по календарю" AutomationProperties.Name="Поиск по календарю"
-                            TextChanged="OnSearchChanged" CornerRadius="11" />
+                            TextChanged="OnSearchChanged" CornerRadius="14" />
                         <Button Grid.Column="1" x:Name="AddButton" Style="{StaticResource CalendarCommand}" Click="OnAdd">
-                            <TextBlock Text="+ Добавить" Foreground="{StaticResource GlazePopoverAccent}" />
+                            <TextBlock Text="Добавить запись" Foreground="{StaticResource GlazePopoverAccent}" />
                         </Button>
                     </Grid>
                     <Border x:Name="ReminderPanel" Visibility="Collapsed" Padding="10,6"

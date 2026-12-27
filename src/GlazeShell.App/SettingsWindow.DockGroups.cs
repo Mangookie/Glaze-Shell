@@ -36,6 +36,7 @@ public sealed partial class SettingsWindow
                     XamlRoot = root, Title = "Группы Dock", Content = "Не удалось открыть редактор. Попробуй ещё раз.",
                     CloseButtonText = "Закрыть",
                 };
+                Theming.ThemeApplicator.PrepareGlazeDialog(error, Root);
                 await error.ShowAsync();
             }
         }
@@ -279,6 +280,7 @@ public sealed partial class SettingsWindow
         };
 
         SelectGroup(list.FirstOrDefault());
+        Theming.ThemeApplicator.PrepareGlazeDialog(dialog, Root);
         _ = await dialog.ShowAsync();
     }
 

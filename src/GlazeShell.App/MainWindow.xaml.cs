@@ -49,6 +49,18 @@ public sealed partial class MainWindow : Window
 
         ViewModel = new MainViewModel(applications, launcher, windows, monitors, desktop, settings, events, DispatcherQueue);
         InitializeComponent();
+        DesktopPreview.Navigate += page => SettingsPageRequested?.Invoke(page);
+        Activated += (_, _) => DesktopPreview.Update(settings.GetSettings());
+        MainContent.SizeChanged += (_, args) =>
+        {
+            DesktopPreview.Visibility = args.NewSize.Height >= 420 ? Visibility.Visible : Visibility.Collapsed;
+            Rail.Visibility = args.NewSize.Width >= 900 ? Visibility.Visible : Visibility.Collapsed;
+            var expanded = args.NewSize.Width >= 1150;
+            Rail.Width = expanded ? 202 : 60;
+            foreach (var button in RailItems.Children.OfType<Button>())
+                if (button.Content is StackPanel row && row.Children.LastOrDefault() is TextBlock label)
+                    label.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
+        };
         Title = title;
 
         _themes.ApplyFromSettings(Root);
@@ -88,6 +100,7 @@ public sealed partial class MainWindow : Window
     /// <summary>
     /// Запрос на открытие окна настроек (I1). Окном владеет приложение, а не главное окно.
     /// </summary>
+    internal event Action<string>? SettingsPageRequested;
     public event EventHandler? SettingsRequested;
 
     /// <summary>
@@ -216,6 +229,14 @@ public sealed partial class MainWindow : Window
     /// Сворачивает и разворачивает панель мониторов: колонка получает нулевую ширину,
     /// чтобы список приложений занимал всё окно, а не оставлял пустую полосу.
     /// </summary>
+    private void OnNavigate(object sender, RoutedEventArgs args)
+    {
+        if (sender is not Button { Tag: string target }) return;
+        if (target == "apps") SearchBox.Focus(FocusState.Keyboard);
+        else if (target == "explorer") ExplorerRequested?.Invoke(this, null);
+        else SettingsPageRequested?.Invoke(target);
+    }
+
     private void OnMonitorsToggleClick(object sender, RoutedEventArgs e)
     {
         var visible = MonitorsToggle.IsChecked == true;

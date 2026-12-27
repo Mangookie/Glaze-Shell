@@ -21,7 +21,7 @@
         <Style x:Key="SnapDiagramStyle" TargetType="Border">
             <Setter Property="Width" Value="39" />
             <Setter Property="Height" Value="24" />
-            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="CornerRadius" Value="9" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="3" />
             <Setter Property="BorderBrush" Value="{StaticResource GlazePanelCardTextSecondaryBrush}" />
@@ -35,7 +35,7 @@
         </Style>
     </UserControl.Resources>
     <Grid MinHeight="82">
-        <Border x:Name="PickerBackdrop" CornerRadius="18"
+        <Border x:Name="PickerBackdrop" CornerRadius="22"
                 BorderThickness="1" BorderBrush="{StaticResource GlazeBorderBrush}"
                 Background="{StaticResource GlazeTopBarGlassBrush}"
                 IsHitTestVisible="False" />
@@ -49,7 +49,7 @@
                             <Border x:Name="LeftHalo" Style="{StaticResource SnapHaloStyle}" />
                             <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <Border Style="{StaticResource SnapDiagramStyle}">
-                                    <Border x:Name="LeftFill" Background="{StaticResource GlazeAccentBrush}" CornerRadius="3" Width="14" HorizontalAlignment="Left" />
+                                    <Border x:Name="LeftFill" Background="{StaticResource GlazeAccentBrush}" CornerRadius="5" Width="14" HorizontalAlignment="Left" />
                                 </Border>
                                 <TextBlock Text="Слева" Style="{StaticResource SnapLabelStyle}" />
                             </StackPanel>
@@ -62,7 +62,7 @@
                             <Border x:Name="FullHalo" Style="{StaticResource SnapHaloStyle}" />
                             <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <Border Style="{StaticResource SnapDiagramStyle}">
-                                    <Border x:Name="FullFill" Background="{StaticResource GlazeAccentBrush}" CornerRadius="3" />
+                                    <Border x:Name="FullFill" Background="{StaticResource GlazeAccentBrush}" CornerRadius="5" />
                                 </Border>
                                 <TextBlock Text="Целиком" Style="{StaticResource SnapLabelStyle}" />
                             </StackPanel>
@@ -75,7 +75,7 @@
                             <Border x:Name="RightHalo" Style="{StaticResource SnapHaloStyle}" />
                             <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <Border Style="{StaticResource SnapDiagramStyle}">
-                                    <Border x:Name="RightFill" Background="{StaticResource GlazeAccentBrush}" CornerRadius="3" Width="14" HorizontalAlignment="Right" />
+                                    <Border x:Name="RightFill" Background="{StaticResource GlazeAccentBrush}" CornerRadius="5" Width="14" HorizontalAlignment="Right" />
                                 </Border>
                                 <TextBlock Text="Справа" Style="{StaticResource SnapLabelStyle}" />
                             </StackPanel>

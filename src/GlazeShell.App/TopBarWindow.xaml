@@ -709,7 +709,7 @@
                 Background="{StaticResource GlazeGlassBrush}"
                 BorderBrush="{StaticResource GlazeBorderBrush}"
                 BorderThickness="1"
-                CornerRadius="32"
+                CornerRadius="24"
                 Visibility="Collapsed">
                 <Grid>
                     <ListView
@@ -761,7 +761,7 @@
                                                         </VisualState>
                                                     </VisualStateGroup>
                                                 </VisualStateManager.VisualStateGroups>
-                                                <ContentPresenter Padding="8,4" Margin="{TemplateBinding Padding}" ContentTemplate="{TemplateBinding ContentTemplate}" ContentTransitions="{TemplateBinding ContentTransitions}" HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                                                <ContentPresenter Padding="12,6" Margin="{TemplateBinding Padding}" ContentTemplate="{TemplateBinding ContentTemplate}" ContentTransitions="{TemplateBinding ContentTransitions}" HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
                                             </Grid>
                                         </ControlTemplate>
                                     </Setter.Value>
@@ -805,13 +805,13 @@
                                         Grid.Column="1"
                                         VerticalAlignment="Center">
                                         <TextBlock
-                                            FontSize="13"
+                                            FontSize="14"
                                             FontWeight="SemiBold"
                                             Foreground="{StaticResource GlazePanelTextPrimaryBrush}"
                                             Text="{x:Bind Title}"
                                             TextTrimming="CharacterEllipsis" />
                                         <TextBlock
-                                            FontSize="11.5"
+                                            FontSize="12"
                                             Foreground="{StaticResource GlazePanelTextSecondaryBrush}"
                                             Text="{x:Bind Subtitle}"
                                             TextTrimming="CharacterEllipsis"
@@ -821,7 +821,7 @@
                                     <TextBlock
                                         Grid.Column="2"
                                         VerticalAlignment="Center"
-                                        FontSize="11.5"
+                                        FontSize="12"
                                         Foreground="{StaticResource GlazePanelTextSecondaryBrush}"
                                         Text="{x:Bind KindLabel}" />
                                 </Grid>
@@ -834,7 +834,7 @@
                         Margin="14,4"
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Center"
-                        FontSize="13"
+                        FontSize="14"
                         TextAlignment="Center"
                         TextWrapping="Wrap"
                         AutomationProperties.LiveSetting="Polite"
@@ -856,7 +856,7 @@
             Background="{StaticResource GlazeGlassBrush}"
             BorderBrush="{StaticResource GlazeBorderBrush}"
             BorderThickness="1"
-            CornerRadius="32"
+            CornerRadius="24"
             Visibility="Collapsed">
             <Border.Resources>
                 <SolidColorBrush x:Key="GlazePopoverPrimary" Color="#191D2D" />
@@ -885,7 +885,7 @@
                     <TextBlock
                         FontSize="12"
                         Foreground="{StaticResource GlazePopoverSecondary}"
-                        Text="ЗВУК" />
+                        Text="Звук" />
                     <Grid ColumnSpacing="12">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
@@ -951,7 +951,7 @@
                     <TextBlock
                         FontSize="12"
                         Foreground="{StaticResource GlazePopoverSecondary}"
-                        Text="ОФОРМЛЕНИЕ" />
+                        Text="Оформление" />
                     <ComboBox
                         HorizontalAlignment="Stretch"
                         AutomationProperties.Name="Тема оформления Glaze Shell"
@@ -974,7 +974,7 @@
                     <TextBlock
                         FontSize="12"
                         Foreground="{StaticResource GlazePopoverSecondary}"
-                        Text="СИСТЕМА" />
+                        Text="Система" />
                     <Button
                         MinHeight="44"
                         Padding="12,7"
@@ -990,13 +990,11 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <FontIcon FontSize="16" Glyph="&#xE713;"
-                                      Foreground="{StaticResource GlazePopoverPrimary}" />
+                            <Viewbox Width="18" Height="18"><Path Style="{StaticResource AuroraSettings}" Stroke="{StaticResource GlazePopoverPrimary}"/></Viewbox>
                             <TextBlock Grid.Column="1" VerticalAlignment="Center"
                                        Text="Параметры Windows" FontWeight="SemiBold" TextWrapping="Wrap"
                                        Foreground="{StaticResource GlazePopoverPrimary}" />
-                            <FontIcon Grid.Column="2" FontSize="12" Glyph="&#xE76C;"
-                                      Foreground="{StaticResource GlazePopoverSecondary}" />
+                            <Viewbox Grid.Column="2" Width="18" Height="18"><Path Style="{StaticResource AuroraForward}" Stroke="{StaticResource GlazePopoverPrimary}"/></Viewbox>
                         </Grid>
                     </Button>
                     <Grid ColumnSpacing="8">
@@ -1008,7 +1006,7 @@
                                 AutomationProperties.Name="Параметры звука Windows"
                                 Click="OnOpenSoundSettings">
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <FontIcon FontSize="13" Glyph="&#xE767;" />
+                                <Viewbox Width="18" Height="18"><Path Style="{StaticResource AuroraSpeaker}" Stroke="{StaticResource GlazePopoverPrimary}"/></Viewbox>
                                 <TextBlock Text="Звук" />
                             </StackPanel>
                         </Button>
@@ -1016,7 +1014,7 @@
                                 AutomationProperties.Name="Параметры экрана Windows"
                                 Click="OnOpenDisplaySettings">
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <FontIcon FontSize="13" Glyph="&#xE7F4;" />
+                                <Viewbox Width="18" Height="18"><Path Style="{StaticResource AuroraMonitor}" Stroke="{StaticResource GlazePopoverPrimary}"/></Viewbox>
                                 <TextBlock Text="Экран" />
                             </StackPanel>
                         </Button>

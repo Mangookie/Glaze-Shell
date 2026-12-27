@@ -16,6 +16,18 @@ public readonly record struct OverviewCardRect(double X, double Y, double Width,
 
 public static class OverviewCardLayout
 {
+    public static OverviewCardRect[] CreateStrip(int count, OverviewCardRect area)
+    {
+        if (count < 1 || area.Width <= 0 || area.Height <= 0) return [];
+        var gap = Math.Min(12, area.Width / (count + 1) / 2);
+        var width = Math.Min(280, (area.Width - gap * (count + 1)) / count);
+        var height = Math.Min(area.Height, Math.Min(210, width * 0.60 + 42));
+        var left = area.X + (area.Width - width * count - gap * (count - 1)) / 2;
+        var top = area.Y + (area.Height - height) / 2;
+        return Enumerable.Range(0, count)
+            .Select(index => new OverviewCardRect(left + index * (width + gap), top, width, height)).ToArray();
+    }
+
     public static int FindDirectionalNeighbor(ReadOnlySpan<OverviewCardRect> cards, int selected, int direction, bool vertical)
     {
         var origin = cards[selected];

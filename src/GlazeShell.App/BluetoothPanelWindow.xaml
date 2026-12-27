@@ -37,17 +37,26 @@
                 Click="OnToggleRadio" />
         </Grid>
 
-        <StackPanel Spacing="3" Margin="0,0,0,14">
-            <TextBlock
-                x:Name="StatusText"
-                FontSize="13"
-                FontWeight="SemiBold"
-                Foreground="{StaticResource GlazePopoverPrimary}" />
-            <TextBlock
-                x:Name="SubtitleText"
-                FontSize="11"
-                Foreground="{StaticResource GlazePopoverSecondary}" />
-        </StackPanel>
+        <Grid Margin="0,0,0,14" Padding="12" ColumnSpacing="12" Background="{StaticResource GlazePopoverCard}" CornerRadius="18">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Width="46" Height="46" CornerRadius="16" Background="{StaticResource GlazePopoverSelected}">
+                <Path Style="{StaticResource AuroraBluetooth}" Stroke="{StaticResource GlazePopoverAccent}" />
+            </Border>
+            <StackPanel Spacing="3" Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock
+                    x:Name="StatusText"
+                    FontSize="15" TextTrimming="CharacterEllipsis"
+                    FontWeight="SemiBold"
+                    Foreground="{StaticResource GlazePopoverPrimary}" />
+                <TextBlock
+                    x:Name="SubtitleText"
+                    FontSize="12" TextWrapping="Wrap"
+                    Foreground="{StaticResource GlazePopoverSecondary}" />
+            </StackPanel>
+        </Grid>
 
         <Grid>
                 <ItemsControl x:Name="DevicesList" Margin="0,0,0,12">
@@ -55,17 +64,17 @@
                         <DataTemplate>
                             <Button Tag="{Binding}" Click="OnDeviceSelected" AutomationProperties.Name="{Binding AccessibleName}"
                                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                                Padding="12,8" Margin="0,0,0,5" Background="{StaticResource GlazePopoverCard}"
-                                BorderBrush="{StaticResource GlazePopoverBorder}" BorderThickness="1" CornerRadius="10">
+                                Padding="14,10" Margin="0,0,0,2" Background="{StaticResource GlazePopoverCard}"
+                                BorderBrush="{StaticResource GlazePopoverBorder}" BorderThickness="1" CornerRadius="14">
                                 <StackPanel Spacing="3">
                                     <TextBlock
-                                        FontSize="13"
+                                        FontSize="14"
                                         FontWeight="SemiBold"
                                         Foreground="{StaticResource GlazePopoverPrimary}"
                                         Text="{Binding Name}"
                                         TextTrimming="CharacterEllipsis" />
                                     <TextBlock
-                                        FontSize="11"
+                                        FontSize="12"
                                         Foreground="{StaticResource GlazePopoverSecondary}"
                                         Text="{Binding Status}" />
                                 </StackPanel>
@@ -99,7 +108,7 @@
             Foreground="{StaticResource GlazePopoverPrimary}"
             Click="OnOpenSettings">
             <StackPanel Orientation="Horizontal" Spacing="8">
-                <FontIcon Foreground="{StaticResource GlazePopoverPrimary}" FontSize="14" Glyph="&#xE713;" />
+                <Viewbox Width="18" Height="18"><Path Style="{StaticResource AuroraSettings}" Stroke="{StaticResource GlazePopoverPrimary}" /></Viewbox>
                 <TextBlock Foreground="{StaticResource GlazePopoverPrimary}" FontSize="12" Text="Настройки Bluetooth" />
             </StackPanel>
         </Button>

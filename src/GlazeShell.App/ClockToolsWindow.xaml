@@ -21,14 +21,29 @@
 
         <Grid Margin="0,0,0,12">
             <StackPanel Orientation="Horizontal" Spacing="8">
-                <FontIcon Glyph="&#xE823;" FontSize="18" Foreground="{StaticResource GlazePopoverAccent}" />
-                <TextBlock Text="Часы" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource GlazePopoverPrimary}" />
+                <Viewbox Width="22" Height="22"><Path Style="{StaticResource AuroraClock}" Stroke="{StaticResource GlazePopoverAccent}" /></Viewbox>
+                <TextBlock Text="Часы" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource GlazePopoverPrimary}" />
             </StackPanel>
             <Button HorizontalAlignment="Right" FontFamily="Segoe Fluent Icons" Content="&#xE711;"
                     AutomationProperties.Name="Закрыть часы" Background="Transparent"
                     Foreground="{StaticResource GlazePopoverPrimary}" Click="OnClose" />
         </Grid>
 
+        <Expander x:Name="HistoryPane" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                  Margin="0,0,0,12" Expanding="OnHistoryExpanding" Header="Уведомления часов">
+            <StackPanel Spacing="8">
+                <ToggleSwitch Header="Не беспокоить до выхода из Glaze" x:Name="QuietHours"
+                              OnContent="Без звука и баннеров часов" OffContent="Сигналы включены" Toggled="OnQuietChanged" />
+                <ItemsControl x:Name="AlertList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Margin="0,4" Text="{Binding}" TextWrapping="Wrap" Foreground="{StaticResource GlazePopoverPrimary}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button Content="Очистить историю" Click="OnClearHistory" />
+            </StackPanel>
+        </Expander>
         <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,0,0,12">
             <Button x:Name="TimerTab" Content="Таймер" Click="OnTimerTab" Foreground="{StaticResource GlazePopoverPrimary}" />
             <Button x:Name="AlarmTab" Content="Будильники" Click="OnAlarmTab" Foreground="{StaticResource GlazePopoverPrimary}" />
@@ -36,7 +51,7 @@
         </StackPanel>
             <Grid>
                 <StackPanel x:Name="TimerPage" Spacing="10">
-                    <Border Background="{StaticResource GlazePopoverCard}" CornerRadius="12" Padding="12">
+                    <Border Background="{StaticResource GlazePopoverCard}" CornerRadius="18" Padding="16">
                         <TextBlock x:Name="TimerDisplay" HorizontalAlignment="Center" FontFamily="Consolas"
                                    FontSize="32" Text="00:00:00" Foreground="{StaticResource GlazePopoverPrimary}" />
                     </Border>
@@ -70,7 +85,7 @@
                 </StackPanel>
 
                 <StackPanel x:Name="StopwatchPage" Visibility="Collapsed" Spacing="10">
-                    <Border Background="{StaticResource GlazePopoverCard}" CornerRadius="12" Padding="12">
+                    <Border Background="{StaticResource GlazePopoverCard}" CornerRadius="18" Padding="16">
                         <TextBlock x:Name="StopwatchDisplay" HorizontalAlignment="Center" FontFamily="Consolas"
                                    FontSize="32" Text="00:00:00.0" Foreground="{StaticResource GlazePopoverPrimary}" />
                     </Border>
@@ -90,7 +105,7 @@
             <TextBlock x:Name="StatusText" TextWrapping="Wrap" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite"
                        Foreground="{StaticResource GlazePopoverPrimary}" />
             <TextBlock Text="Сигналы работают, пока Glaze Shell запущен."
-                       TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource GlazePopoverSecondary}" />
+                       TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource GlazePopoverSecondary}" />
         </StackPanel>
             </StackPanel>
         </ScrollViewer>

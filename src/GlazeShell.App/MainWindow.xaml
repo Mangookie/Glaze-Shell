@@ -6,6 +6,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:p="using:GlazeShell.App.Presentation"
+    xmlns:local="using:GlazeShell.App"
     mc:Ignorable="d">
 
     <!--
@@ -26,7 +27,7 @@
         <!--  Шапка: название, состояние загрузки и действия над приложением.  -->
         <Border
             Grid.Row="0"
-            Padding="20,10"
+            Padding="20,14"
             Background="{StaticResource GlazeSurfaceBrush}"
             BorderBrush="{StaticResource GlazeBorderBrush}"
             BorderThickness="0,0,0,1">
@@ -41,26 +42,17 @@
                     Orientation="Horizontal"
                     Spacing="10"
                     VerticalAlignment="Center">
-                    <Border
-                        Width="28"
-                        Height="28"
-                        Background="{StaticResource GlazeBrandGradientBrush}"
-                        CornerRadius="8">
-                        <FontIcon
-                            FontSize="14"
-                            Foreground="{StaticResource GlazeWhiteBrush}"
-                            Glyph="&#xE7F4;" />
-                    </Border>
+                    <Image Width="38" Height="38" Source="ms-appx:///Assets/glaze-logo.png" />
                     <StackPanel Spacing="1" VerticalAlignment="Center">
                         <TextBlock
-                            FontSize="16"
+                            FontSize="18"
                             FontWeight="SemiBold"
                             Foreground="{StaticResource GlazeTextPrimaryBrush}"
                             Text="Glaze Shell" />
                         <TextBlock
                             FontSize="11"
                             Foreground="{StaticResource GlazeTextMutedBrush}"
-                            Text="Управление приложениями и рабочим столом" />
+                            Text="Приложения и рабочий стол" />
                     </StackPanel>
                 </StackPanel>
 
@@ -82,7 +74,7 @@
                         Click="OnRefreshClick"
                         IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}"
                         ToolTipService.ToolTip="Обновить список приложений (F5)">
-                        <FontIcon FontSize="14" Glyph="&#xE72C;" />
+                        <Viewbox Width="18" Height="18"><Path Style="{StaticResource AuroraRefresh}" Stroke="{StaticResource GlazeTextPrimaryBrush}" /></Viewbox>
                     </Button>
 
                     <Button
@@ -91,7 +83,7 @@
                         Click="OnExplorerClick"
                         ToolTipService.ToolTip="Проводник Glaze Shell (E1/E2)">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon FontSize="14" Glyph="&#xE8B7;" />
+                            <Viewbox Width="18" Height="18"><Path Style="{StaticResource AuroraFolder}" Stroke="{StaticResource GlazeTextPrimaryBrush}" /></Viewbox>
                             <TextBlock FontSize="12" Text="Проводник" />
                         </StackPanel>
                     </Button>
@@ -123,7 +115,7 @@
                         AutomationProperties.Name="Настройки"
                         Click="OnSettingsClick"
                         ToolTipService.ToolTip="Настройки Glaze Shell (I1)">
-                        <FontIcon FontSize="15" Glyph="&#xE713;" />
+                        <Viewbox Width="19" Height="19"><Path Style="{StaticResource AuroraSettings}" Stroke="{StaticResource GlazeTextPrimaryBrush}" /></Viewbox>
                     </Button>
                 </StackPanel>
             </Grid>
@@ -132,13 +124,77 @@
         <!--  Тело: список приложений и сворачиваемая панель мониторов.  -->
         <Grid x:Name="MainContent" Grid.Row="1" Background="{StaticResource GlazeBackgroundBrush}">
             <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition x:Name="MonitorsColumn" Width="320" />
             </Grid.ColumnDefinitions>
 
+            <Border x:Name="Rail" Margin="14,14,0,0" Padding="8,12" Background="{StaticResource GlazeSurfaceBrush}" CornerRadius="20">
+                <ScrollViewer HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Hidden">
+                    <StackPanel x:Name="RailItems" Spacing="6">
+                        <Button Click="OnNavigate" Tag="apps" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                Padding="10,8" MinHeight="40" Background="{StaticResource GlazeSelectionBrush}" BorderThickness="0"
+                                ToolTipService.ToolTip="Приложения" AutomationProperties.Name="Приложения">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Viewbox Width="20" Height="20"><Path Style="{StaticResource AuroraApps}" Stroke="{StaticResource GlazeAccentBrush}"/></Viewbox>
+                                <TextBlock Text="Приложения" Foreground="{StaticResource GlazeTextPrimaryBrush}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Click="OnNavigate" Tag="explorer" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                Padding="10,8" MinHeight="40" Background="Transparent" BorderThickness="0"
+                                ToolTipService.ToolTip="Проводник" AutomationProperties.Name="Проводник">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Viewbox Width="20" Height="20"><Path Style="{StaticResource AuroraFolder}" Stroke="{StaticResource GlazeAccentBrush}"/></Viewbox>
+                                <TextBlock Text="Проводник" Foreground="{StaticResource GlazeTextPrimaryBrush}" />
+                            </StackPanel>
+                        </Button>
+                        <Border Height="1" Background="{StaticResource GlazeBorderBrush}" Margin="6,6" />
+                        <Button Click="OnNavigate" Tag="topbar" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                Padding="10,8" MinHeight="40" Background="Transparent" BorderThickness="0"
+                                ToolTipService.ToolTip="Верхняя панель" AutomationProperties.Name="Верхняя панель">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Viewbox Width="20" Height="20"><Path Style="{StaticResource AuroraBar}" Stroke="{StaticResource GlazeAccentBrush}"/></Viewbox>
+                                <TextBlock Text="Верхняя панель" Foreground="{StaticResource GlazeTextPrimaryBrush}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Click="OnNavigate" Tag="dock" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                Padding="10,8" MinHeight="40" Background="Transparent" BorderThickness="0"
+                                ToolTipService.ToolTip="Dock" AutomationProperties.Name="Dock">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Viewbox Width="20" Height="20"><Path Style="{StaticResource AuroraDock}" Stroke="{StaticResource GlazeAccentBrush}"/></Viewbox>
+                                <TextBlock Text="Dock" Foreground="{StaticResource GlazeTextPrimaryBrush}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Click="OnNavigate" Tag="switcher" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                Padding="10,8" MinHeight="40" Background="Transparent" BorderThickness="0"
+                                ToolTipService.ToolTip="Переключение" AutomationProperties.Name="Переключение">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Viewbox Width="20" Height="20"><Path Style="{StaticResource AuroraWindow}" Stroke="{StaticResource GlazeAccentBrush}"/></Viewbox>
+                                <TextBlock Text="Переключение" Foreground="{StaticResource GlazeTextPrimaryBrush}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Click="OnNavigate" Tag="appearance" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                Padding="10,8" MinHeight="40" Background="Transparent" BorderThickness="0"
+                                ToolTipService.ToolTip="Оформление" AutomationProperties.Name="Оформление">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Viewbox Width="20" Height="20"><Path Style="{StaticResource AuroraTheme}" Stroke="{StaticResource GlazeAccentBrush}"/></Viewbox>
+                                <TextBlock Text="Оформление" Foreground="{StaticResource GlazeTextPrimaryBrush}" />
+                            </StackPanel>
+                        </Button>
+                        <Button Click="OnNavigate" Tag="accessibility" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                Padding="10,8" MinHeight="40" Background="Transparent" BorderThickness="0"
+                                ToolTipService.ToolTip="Доступность" AutomationProperties.Name="Доступность">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Viewbox Width="20" Height="20"><Path Style="{StaticResource AuroraAccess}" Stroke="{StaticResource GlazeAccentBrush}"/></Viewbox>
+                                <TextBlock Text="Доступность" Foreground="{StaticResource GlazeTextPrimaryBrush}" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
             <Grid
-                Grid.Column="0"
-                Padding="20,14,20,0">
+                Grid.Column="1"
+                Padding="16,14,16,0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
@@ -152,7 +208,7 @@
                     </Grid.ColumnDefinitions>
 
                     <AutoSuggestBox
-                        x:Name="SearchBox"
+                        x:Name="SearchBox" MinHeight="44" CornerRadius="16"
                         AutomationProperties.Name="Поиск приложений"
                         PlaceholderText="Поиск по названию, пути или AUMID"
                         QueryIcon="Find"
@@ -185,7 +241,7 @@
                             CornerRadius="8"
                             IsChecked="True"
                             ToolTipService.ToolTip="Показать или скрыть панель мониторов">
-                            <FontIcon FontSize="14" Glyph="&#xE7F4;" />
+                            <Viewbox Width="18" Height="18"><Path Style="{StaticResource AuroraMonitor}" Stroke="{StaticResource GlazeTextPrimaryBrush}" /></Viewbox>
                         </ToggleButton>
                     </StackPanel>
                 </Grid>
@@ -354,7 +410,7 @@
                                                 Style="{StaticResource GlazeSmallIconButtonStyle}"
                                                 ToolTipService.ToolTip="Копировать путь в буфер обмена"
                                                 Visibility="{x:Bind HasPath, Mode=OneWay}">
-                                                <FontIcon FontSize="11" Glyph="&#xE8C8;" />
+                                                <Viewbox Width="15" Height="15"><Path Style="{StaticResource AuroraCopy}" Stroke="{StaticResource GlazeTextPrimaryBrush}" /></Viewbox>
                                             </Button>
                                             <Border
                                                 Padding="8,2"
@@ -400,11 +456,11 @@
             <!--  Панель мониторов: сворачивается кнопкой в строке поиска.  -->
             <Border
                 x:Name="MonitorsPanel"
-                Grid.Column="1"
-                Padding="16,14"
+                Grid.Column="2"
+                Padding="12" Margin="0,14,14,0" CornerRadius="20"
                 Background="{StaticResource GlazeSurfaceBrush}"
                 BorderBrush="{StaticResource GlazeBorderBrush}"
-                BorderThickness="1,0,0,0">
+                BorderThickness="0">
                 <Grid RowSpacing="10">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -412,11 +468,10 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <TextBlock
-                        FontSize="11"
-                        FontWeight="SemiBold"
-                        Foreground="{StaticResource GlazeTextMutedBrush}"
-                        Text="МОНИТОРЫ" />
+                    <StackPanel Spacing="12">
+                        <local:DesktopSample x:Name="DesktopPreview" />
+                        <TextBlock FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource GlazeTextPrimaryBrush}" Text="Мониторы" />
+                    </StackPanel>
                     <TextBlock
                         Grid.Row="1"
                         FontSize="13"
@@ -445,11 +500,7 @@
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
 
-                                                <FontIcon
-                                                    VerticalAlignment="Center"
-                                                    FontSize="15"
-                                                    Foreground="{StaticResource GlazeAccentBrush}"
-                                                    Glyph="&#xE7F4;" />
+                                                <Viewbox Width="19" Height="19"><Path Style="{StaticResource AuroraMonitor}" Stroke="{StaticResource GlazeAccentBrush}" /></Viewbox>
                                                 <StackPanel Grid.Column="1" Spacing="2">
                                                     <TextBlock
                                                         FontSize="14"

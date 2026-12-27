@@ -130,6 +130,13 @@
                                         Stretch="Uniform"
                                         Visibility="{x:Bind HasIcon, Mode=OneWay}" />
 
+                                    <Border Visibility="{x:Bind HasAlerts, Mode=OneWay}" IsHitTestVisible="False"
+                                        HorizontalAlignment="Right" VerticalAlignment="Top" MinWidth="18" Height="18"
+                                        CornerRadius="9" Padding="4,0" Background="{StaticResource AuroraBadgeBrush}"
+                                        BorderThickness="1" BorderBrush="{StaticResource GlazeSurfaceBrush}">
+                                        <TextBlock Text="{x:Bind AlertCount, Mode=OneWay}" FontSize="11" FontWeight="SemiBold"
+                                            VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="White"/>
+                                    </Border>
                                     <app:DockWindowIndicators
                                         Margin="0,0,0,2"
                                         HorizontalAlignment="Center"

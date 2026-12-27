@@ -32,8 +32,8 @@ internal sealed partial class AppSwitcherWindow : Window
     private const double Gap = 18;
     private const double CardGap = 14;
     private const double MaxCardGap = 22;
-    private const double PreviewCornerRadius = 9;
-    private const double TitleHeight = 30;
+    private const double PreviewCornerRadius = 11;
+    private const double TitleHeight = 36;
     private const double DesktopStripHeight = 172;
     private const double CompactTopBarHeight = 30;
     private bool _desktopDetailsVisible;
@@ -505,7 +505,7 @@ internal sealed partial class AppSwitcherWindow : Window
         var fittedColumns = (int)Math.Round(Math.Sqrt(windows.Count * _width / (1.6 * usableHeight)));
         Columns = Math.Clamp(fittedColumns, 1, Math.Min(MaxColumns, Math.Max(1, (int)(_width / 245))));
         var rows = Math.Clamp((int)(usableHeight / 150), 1, 3);
-        _perPage = Columns * rows;
+        _perPage = _persistentOverview ? Columns * rows : Math.Max(1, (int)(_width / 232));
         SetSelection(selectedIndex);
     }
 
@@ -709,7 +709,7 @@ internal sealed partial class AppSwitcherWindow : Window
                 UpdateTileHoverVisual(tile);
                 tile.Marker.Visibility = selected ? Visibility.Visible : Visibility.Collapsed;
                 tile.Label.Foreground = selected ? _overviewSelectedInk : _overviewPrimary;
-                tile.Grip.Foreground = selected ? _overviewSelectedInk : _overviewSecondary;
+                tile.Grip.Stroke = selected ? _overviewSelectedInk : _overviewSecondary;
                 tile.Label.FontWeight = selected ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal;
                 Microsoft.UI.Xaml.Automation.AutomationProperties.SetItemStatus(tile.Label, selected ? "Выбрано" : "");
             }
@@ -1737,8 +1737,10 @@ internal sealed partial class AppSwitcherWindow : Window
             Math.Max(1, AutomaticHeight - _overviewHeaderSpace));
         var aspects = _windows.Skip(first).Take(count).Select(window => window.PreviewAspectRatio).ToArray();
         var usageScales = OverviewCardLayout.UsageScales(_windows.Select(window => window.RecentActivationCount).ToArray());
-        var layout = OverviewCardLayout.Create(aspects, Columns, area, CardGap, TitleHeight,
-            usageScales.AsSpan(first, count).ToArray(), MaxCardGap);
+        var layout = _persistentOverview
+            ? OverviewCardLayout.Create(aspects, Columns, area, CardGap, TitleHeight,
+                usageScales.AsSpan(first, count).ToArray(), MaxCardGap)
+            : OverviewCardLayout.CreateStrip(count, area);
 
         for (var i = 0; i < layout.Length; i++)
         {
@@ -1766,7 +1768,7 @@ internal sealed partial class AppSwitcherWindow : Window
         {
             Text = window.IsMinimized ? $"{window.Title} · свёрнуто" : window.Title,
             TextTrimming = TextTrimming.CharacterEllipsis,
-            Margin = new Thickness(26, 0, ResizeGripSize + 4, 0),
+            Margin = new Thickness(52, 0, ResizeGripSize + 4, 0),
             VerticalAlignment = VerticalAlignment.Center,
             Foreground = _overviewPrimary,
             FontSize = 13,
@@ -1789,8 +1791,13 @@ internal sealed partial class AppSwitcherWindow : Window
             Background = captionFill,
             Height = TitleHeight,
             VerticalAlignment = VerticalAlignment.Bottom,
-            CornerRadius = new CornerRadius(0, 0, 11, 11),
+            CornerRadius = new CornerRadius(0, 0, 14, 14),
         };
+        var appIcon = CreateDesktopWindowIcon(new DesktopWindowInfo(window.Title, window.ExecutablePath), size: 20);
+        appIcon.HorizontalAlignment = HorizontalAlignment.Left;
+        appIcon.VerticalAlignment = VerticalAlignment.Center;
+        appIcon.Margin = new Thickness(26, 0, 0, 0);
+        caption.Children.Add(appIcon);
         caption.Children.Add(label);
         caption.Children.Add(marker);
         var content = new Grid();
@@ -1809,19 +1816,16 @@ internal sealed partial class AppSwitcherWindow : Window
             Background = _overviewFill,
             BorderThickness = new Thickness(_themes.HighContrast ? 1 : 0),
             BorderBrush = _overviewOutline,
-            CornerRadius = new CornerRadius(11),
+            CornerRadius = new CornerRadius(14),
             Child = content,
         };
-        var grip = new TextBlock
+        var grip = new Microsoft.UI.Xaml.Shapes.Path
         {
-            Text = "◢",
-            FontSize = 14,
-            Foreground = _overviewSecondary,
-            Width = ResizeGripSize,
-            TextAlignment = TextAlignment.Center,
+            Style = (Style)Microsoft.UI.Xaml.Application.Current.Resources["AuroraResize"],
+            Stroke = _overviewSecondary,
             HorizontalAlignment = HorizontalAlignment.Right,
-            VerticalAlignment = VerticalAlignment.Bottom,
-            Margin = new Thickness(0, 0, 3, 3),
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 5, 0),
         };
         ToolTipService.SetToolTip(grip, "Изменить размер. Перетащите угол или нажмите + / −");
         caption.Children.Add(grip);
@@ -1876,7 +1880,7 @@ internal sealed partial class AppSwitcherWindow : Window
         {
             BorderBrush = _themes.HighContrast ? _overviewPrimary : _overviewAccent,
             BorderThickness = new Thickness(_themes.HighContrast ? 2 : 1),
-            CornerRadius = new CornerRadius(11),
+            CornerRadius = new CornerRadius(14),
             IsHitTestVisible = false,
             Visibility = Visibility.Collapsed,
         };
@@ -2906,7 +2910,7 @@ internal sealed partial class AppSwitcherWindow : Window
     }
 
     private sealed class PreviewTile(int index, long handle, Border border, Rect bounds, Image snapshot,
-        double previewAspect, SolidColorBrush captionFill, FontIcon marker, TextBlock label, TextBlock grip,
+        double previewAspect, SolidColorBrush captionFill, FontIcon marker, TextBlock label, Microsoft.UI.Xaml.Shapes.Path grip,
         Border hoverOutline, Button closeButton, Action closeAction)
     {
         public int Index { get; } = index;
@@ -2914,7 +2918,7 @@ internal sealed partial class AppSwitcherWindow : Window
         public Border HoverOutline { get; } = hoverOutline;
         public FontIcon Marker { get; } = marker;
         public TextBlock Label { get; } = label;
-        public TextBlock Grip { get; } = grip;
+        public Microsoft.UI.Xaml.Shapes.Path Grip { get; } = grip;
         public Button CloseButton { get; } = closeButton;
         public Action CloseAction { get; } = closeAction;
         public bool IsSelected { get; set; }

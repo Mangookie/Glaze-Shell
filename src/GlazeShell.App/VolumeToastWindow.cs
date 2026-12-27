@@ -94,7 +94,7 @@ internal sealed class VolumeToastWindow : Window
         {
             Minimum = 0,
             Maximum = 100,
-            Height = 4,
+            Height = 8,
             VerticalAlignment = VerticalAlignment.Center,
         };
 
@@ -126,8 +126,8 @@ internal sealed class VolumeToastWindow : Window
         {
             Width = WidthDips,
             Height = HeightDips,
-            Padding = new Thickness(14, 8, 14, 8),
-            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(18, 8, 18, 8),
+            CornerRadius = new CornerRadius(22),
             BorderThickness = new Thickness(1),
             Child = content,
         };

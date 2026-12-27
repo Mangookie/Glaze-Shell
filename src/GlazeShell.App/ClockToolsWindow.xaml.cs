@@ -55,6 +55,9 @@ public sealed partial class ClockToolsWindow : Window
     {
         _themes = themes ?? throw new ArgumentNullException(nameof(themes));
         InitializeComponent();
+        AlertList.ItemsSource = ClockAlerts.History;
+        QuietHours.IsOn = ClockAlerts.Quiet;
+        UpdateHistory();
         _adaptiveHeight = new AdaptivePopupHeight(this, AdaptiveContent, Root.Padding, () => _themes.ReduceMotion);
         AppWindow.IsShownInSwitchers = false;
 
@@ -94,6 +97,7 @@ public sealed partial class ClockToolsWindow : Window
             _closed = true;
             _dismissTimer?.Stop();
             _clock.Stop();
+            _banner?.Close();
             if (_notifications is { } notifications)
             {
                 notifications.NotificationInvoked -= OnNotificationInvoked;
@@ -554,8 +558,49 @@ public sealed partial class ClockToolsWindow : Window
         TickClock();
     }
 
+    private AlertBanner? _banner;
+
+    private void UpdateHistory() =>
+        HistoryPane.Header = ClockAlerts.NewCount > 0 ? $"Уведомления часов · новых {ClockAlerts.NewCount}" :
+            ClockAlerts.History.Count == 0 ? "Уведомлений пока нет" : "Уведомления часов";
+
+    private void OnHistoryExpanding(Expander sender, ExpanderExpandingEventArgs args)
+    {
+        ClockAlerts.Read();
+        UpdateHistory();
+        _banner?.Dismiss();
+    }
+
+    private void OnQuietChanged(object sender, RoutedEventArgs args)
+    {
+        ClockAlerts.Quiet = ((ToggleSwitch)sender).IsOn;
+        if (ClockAlerts.Quiet) _banner?.Dismiss();
+    }
+
+    private void OnClearHistory(object sender, RoutedEventArgs args)
+    {
+        ClockAlerts.History.Clear();
+        ClockAlerts.Read();
+        UpdateHistory();
+    }
+
     private void NotifyUser(string title, string details)
     {
+        ClockAlerts.Add(title);
+        if (_presented && HistoryPane.IsExpanded) ClockAlerts.Read();
+        UpdateHistory();
+        if (ClockAlerts.Quiet) return;
+        if (GlazeShell.Windows.SystemStatus.NotificationPreferences.CanShow())
+        {
+            try
+            {
+                _banner ??= new AlertBanner(_themes);
+                _banner.Present(title);
+                _ = MessageBeep(0x00000030);
+                return;
+            }
+            catch (Exception exception) when (IsNotificationFailure(exception)) { }
+        }
         try
         {
             if (!_notifyUnavailable)
