@@ -1,3 +1,5 @@
+using GlazeShell.App.Presentation;
+using GlazeShell.App.Theming;
 using GlazeShell.Core.Models;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -70,6 +72,15 @@ public sealed partial class QuickAccessWindow
                 button.Flyout = menu;
             }
 
+            button.ContextRequested += async (_, args) =>
+            {
+                args.Handled = true;
+                var version = _viewVersion;
+                var context = await RunningAppMenu.ForRightClickAsync(button, app, _windows, OpenBackgroundAppAsync);
+                if (context is null || !CurrentShelfView(version, running: true)) return;
+                context.Opened += (_, _) => ThemeApplicator.ApplyTransientTheme(Root);
+                context.ShowAt(button);
+            };
             Grid.SetRow(button, row);
             Grid.SetColumn(button, index % columns);
             grid.Children.Add(button);

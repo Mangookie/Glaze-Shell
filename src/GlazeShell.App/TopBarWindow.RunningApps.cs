@@ -3,6 +3,7 @@ using GlazeShell.App.Theming;
 using GlazeShell.Core.Interfaces;
 using GlazeShell.Core.Models;
 using GlazeShell.Windows.Applications;
+using GlazeShell.Windows.Shell;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -116,7 +117,7 @@ public sealed partial class TopBarWindow
             var capacity = Math.Clamp((int)available, 2, 8);
             var overflow = current.Length > capacity;
             var visible = current.Take(overflow ? capacity - 1 : capacity).Select(app => app.Key).ToArray();
-            if (_stripOverflow != overflow || !_stripVisible.SequenceEqual(visible, StringComparer.OrdinalIgnoreCase))
+            if (RunningAppsStrip.Children.Count == 0 || _stripOverflow != overflow || !_stripVisible.SequenceEqual(visible, StringComparer.OrdinalIgnoreCase))
                 DrawRunningAppsStrip(visible, overflow);
 
             var required = visible.Where(key => !_stripArt.ContainsKey(key)).ToArray();
@@ -155,12 +156,13 @@ public sealed partial class TopBarWindow
             _stripIconButtons[key] = button;
             PaintStripIcon(key, button);
             button.Click += async (_, _) => await OnStripAppClickAsync(key, button);
-            button.ContextRequested += (_, args) =>
+            button.ContextRequested += async (_, args) =>
             {
                 if (_stripItems.TryGetValue(key, out var group))
                 {
                     args.Handled = true;
-                    ShowStripAppMenu(button, group, chooserOnly: false);
+                    _runningAppMenu?.Hide();
+                    await OpenTrayMenuAsync(button, group);
                 }
             };
             RunningAppsStrip.Children.Add(button);
@@ -172,7 +174,51 @@ public sealed partial class TopBarWindow
             more.Click += (_, _) => ToggleQuickAccess(true, more);
             RunningAppsStrip.Children.Add(more);
         }
-        RunningAppsPill.Visibility = visible.Length == 0 && !overflow ? Visibility.Collapsed : Visibility.Visible;
+        var tray = MakeStripButton("Все значки трея Windows", new FontIcon
+            { Glyph = "\uE70D", FontSize = 10, Foreground = _stripInk });
+        tray.Click += async (_, _) => await ShowTrayIconsAsync(tray);
+        tray.ContextRequested += async (_, args) =>
+        {
+            args.Handled = true;
+            await ShowTrayIconsAsync(tray);
+        };
+        RunningAppsStrip.Children.Add(tray);
+        RunningAppsPill.Visibility = Visibility.Visible;
+    }
+
+    private async Task OpenTrayMenuAsync(Button anchor, RunningAppGroup group, TrayEntry? icon = null)
+    {
+        if (_closed || _stripWindowManager is not { } manager) return;
+        var menu = await RunningAppMenu.ForRightClickAsync(anchor, group, manager, LaunchStripAppAsync, icon);
+        if (!_closed && menu is not null) ShowStripFlyout(anchor, menu);
+    }
+
+    private async Task ShowTrayIconsAsync(Button anchor)
+    {
+        RunningAppMenu.SuppressTooltip(anchor);
+        var icons = await NotificationMenu.ListAsync();
+        if (_closed || !anchor.IsLoaded) return;
+        var menu = new MenuFlyout();
+        foreach (var icon in icons)
+        {
+            var item = new MenuFlyoutItem { Text = icon.Caption.Split(['\r', '\n'], 2)[0] };
+            void SelectIcon()
+            {
+                menu.Closed += async (_, _) =>
+                {
+                    if (_closed || !anchor.IsLoaded) return;
+                    var groups = _stripItems.Values.Where(g => NotificationMenu.Matches(icon.Caption, g.Key, g.App?.Name)).Take(2).ToArray();
+                    if (groups.Length == 1) await OpenTrayMenuAsync(anchor, groups[0], icon);
+                    else await NotificationMenu.OpenAsync(null, null, icon);
+                };
+                menu.Hide();
+            }
+            item.Click += (_, _) => SelectIcon();
+            item.ContextRequested += (_, args) => { args.Handled = true; SelectIcon(); };
+            menu.Items.Add(item);
+        }
+        if (icons.Length == 0) menu.Items.Add(new MenuFlyoutItem { Text = "Значки недоступны", IsEnabled = false });
+        ShowStripFlyout(anchor, menu);
     }
 
     private Button MakeStripButton(string name, FrameworkElement content)
@@ -269,37 +315,31 @@ public sealed partial class TopBarWindow
 
     private void ShowStripAppMenu(Button anchor, RunningAppGroup group, bool chooserOnly)
     {
+        RunningAppMenu.SuppressTooltip(anchor);
         _runningAppMenu?.Hide();
-        var menu = new MenuFlyout { Placement = FlyoutPlacementMode.Bottom };
-        if (group.Windows.Count == 1 && !chooserOnly)
+        if (_stripWindowManager is not { } manager) return;
+        var menu = chooserOnly ? new MenuFlyout() : RunningAppMenu.Create(group, manager, LaunchStripAppAsync);
+        menu.Placement = FlyoutPlacementMode.Bottom;
+        if (chooserOnly)
         {
-            var window = group.Windows[0];
-            AddItem(menu.Items, "Показать окно", window, (manager, id) => manager.FocusWindow(id));
-            AddItem(menu.Items, "Свернуть окно", window, (manager, id) => manager.MinimizeWindow(id));
-            AddItem(menu.Items, "Закрыть окно", window, (manager, id) => manager.CloseWindow(id));
-        }
-        else foreach (var window in group.Windows)
-        {
-            var title = window.Title.Length <= 64 ? window.Title : window.Title[..63] + "…";
-            if (chooserOnly)
-                AddItem(menu.Items, title, window, (manager, id) => manager.FocusWindow(id));
-            else
+            foreach (var window in group.Windows)
             {
-                var submenu = new MenuFlyoutSubItem { Text = title };
-                AddItem(submenu.Items, "Показать окно", window, (manager, id) => manager.FocusWindow(id));
-                AddItem(submenu.Items, "Свернуть окно", window, (manager, id) => manager.MinimizeWindow(id));
-                AddItem(submenu.Items, "Закрыть окно", window, (manager, id) => manager.CloseWindow(id));
-                menu.Items.Add(submenu);
+                var title = window.Title.Length <= 64 ? window.Title : window.Title[..63] + "…";
+                var item = new MenuFlyoutItem { Text = title };
+                item.Click += (_, _) =>
+                {
+                    if (ValidatedStripWindow(window) is { } current) manager.FocusWindow(current.Id);
+                };
+                menu.Items.Add(item);
             }
         }
-        if (!chooserOnly && group.App is { } app)
-        {
-            if (menu.Items.Count > 0) menu.Items.Add(new MenuFlyoutSeparator());
-            var launch = new MenuFlyoutItem { Text = "Открыть приложение" };
-            launch.Click += async (_, _) => await LaunchStripAppAsync(app.Id);
-            menu.Items.Add(launch);
-        }
+        ShowStripFlyout(anchor, menu);
+    }
+
+    private void ShowStripFlyout(Button anchor, MenuFlyout menu)
+    {
         if (menu.Items.Count == 0) return;
+        menu.Placement = FlyoutPlacementMode.Bottom;
 
         EnableInput();
         _runningAppMenu = menu;
@@ -312,16 +352,5 @@ public sealed partial class TopBarWindow
             RestoreInput();
         };
         menu.ShowAt(anchor);
-
-        void AddItem(IList<MenuFlyoutItemBase> items, string title, WindowInfo window, Func<IWindowManager, string, bool> action)
-        {
-            var item = new MenuFlyoutItem { Text = title };
-            item.Click += (_, _) =>
-            {
-                if (_stripWindowManager is { } manager && ValidatedStripWindow(window) is { } current)
-                    _ = action(manager, current.Id);
-            };
-            items.Add(item);
-        }
     }
 }
