@@ -17,6 +17,11 @@ namespace GlazeShell.App;
 /// </summary>
 public sealed partial class SettingsWindow : Window
 {
+    private async void OnSpaces(object sender, RoutedEventArgs args)
+    {
+        if (Application.Current is App { Workspaces: { } spaces }) await spaces.ShowAsync(Root.XamlRoot);
+    }
+
     private const int DefaultWidth = 880;
     private const int DefaultHeight = 680;
 

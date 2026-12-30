@@ -73,9 +73,12 @@
                     </ListView.ItemTemplate>
                 </ListView>
 
-                <Button Grid.Row="2" HorizontalAlignment="Stretch"
+                <StackPanel Grid.Row="2" Spacing="6">
+                <Button HorizontalAlignment="Stretch" Click="OnSpaces" Content="Окружения и правила" />
+                <Button HorizontalAlignment="Stretch"
                     Click="OnTouchpadSettingsClick" Content="Жесты тачпада Windows"
                     ToolTipService.ToolTip="В расширенных жестах: три пальца → вверх → пользовательское сочетание Ctrl+Alt+O открывает обзор Glaze. Для других жестов: Ctrl+Alt+G — «Пуск», Ctrl+Alt+D — рабочий стол." />
+                </StackPanel>
             </Grid>
         </Border>
 

@@ -136,6 +136,11 @@ public sealed class SettingsDocument
     /// Настоящие значки приложений и окон в результатах поиска. Отсутствие значения в
     /// старом документе означает включённое поведение.
     /// </summary>
+    public int? Magnification { get; set; }
+    public int? PopupSpeed { get; set; }
+    public string? SearchKey { get; set; }
+    public bool WindowsExplorer { get; set; }
+    public bool WindowsPowerShell { get; set; }
     public bool? GlanceAppIcons { get; set; }
 
     /// <summary>
@@ -231,6 +236,11 @@ public sealed class SettingsDocument
             TopBarHidesWithQuickSettings = settings.TopBarHidesWithQuickSettings,
             TopBarVolumePercent = settings.TopBarVolumePercent,
             TopBarDeviceRowLimit = settings.TopBarDeviceRowLimit,
+            Magnification = settings.Magnification,
+            PopupSpeed = settings.PopupSpeed,
+            SearchKey = settings.SearchKey,
+            WindowsExplorer = settings.WindowsExplorer,
+            WindowsPowerShell = settings.WindowsPowerShell,
             GlanceAppIcons = settings.GlanceAppIcons,
             SystemAppearanceEnabled = settings.SystemAppearanceEnabled,
             GlazeWallpaperEnabled = settings.GlazeWallpaperEnabled,
@@ -379,6 +389,11 @@ public static class SettingsDocumentMapper
             dockGroupsEnabled: document.DockGroupsEnabled ?? false,
             dockGroupsEdgeOverWindows: document.DockGroupsEdgeOverWindows ?? false,
             hideGroupedDesktopIcons: document.HideGroupedDesktopIcons ?? false,
+            magnification: document.Magnification ?? 100,
+            popupSpeed: document.PopupSpeed ?? 100,
+            searchKey: document.SearchKey ?? "Ctrl+K",
+            windowsExplorer: document.WindowsExplorer,
+            windowsPowerShell: document.WindowsPowerShell,
             dockAppGroups: ReadDockGroups(document.DockAppGroups),
             glazeTaskManagerEnabled: document.GlazeTaskManagerEnabled ?? true,
             taskManagerWidth: document.TaskManagerWidth ?? UserSettings.DefaultTaskManagerWidth,

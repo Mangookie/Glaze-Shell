@@ -411,6 +411,36 @@ public static class SettingsCatalog
             Maximum: UserSettings.MaxTopBarDeviceRowLimit,
             Unit: "шт."),
 
+        new("magnification", DockPageId, "Увеличение под курсором",
+            "Интенсивность увеличения и подъёма значков Dock. Ноль отключает эффект.",
+            ["увеличение", "масштаб", "zoom"], SettingKind.Range, settings => (double)settings.Magnification,
+            (settings, value) => UserSettingsEditor.With(settings, magnification: (int)Math.Round(AsDouble(value))),
+            [], Minimum: 0, Maximum: 100, Step: 5, Unit: "%"),
+
+        new("popupSpeed", AppearancePageId, "Скорость всплывающих панелей",
+            "Скорость открытия и закрытия карточек верхней панели.",
+            ["движение", "анимация"], SettingKind.Range, settings => (double)settings.PopupSpeed,
+            (settings, value) => UserSettingsEditor.With(settings, popupSpeed: (int)Math.Round(AsDouble(value))),
+            [], Minimum: 50, Maximum: 200, Step: 10, Unit: "%"),
+
+        new("searchKey", TopBarPageId, "Сочетание для Glance или PowerShell",
+            "Если клавиши заняты, откройте поиск через лупу и выберите другое сочетание.",
+            ["поиск", "glance", "горячие клавиши"], SettingKind.Choice,
+            settings => settings.SearchKey, (settings, value) => UserSettingsEditor.With(settings, searchKey: value as string),
+            [new("Ctrl+K", "Ctrl+K"), new("Ctrl+Shift+K", "Ctrl+Shift+K"), new("Alt+Space", "Alt+Пробел"), new("Off", "Выключено")]),
+
+        new("windowsExplorer", ExplorerPageId, "Открывать Проводник Windows",
+            "Для команды «Проводник» в Glaze. Выключите для встроенного файлового менеджера.",
+            ["explorer", "файлы", "windows"], SettingKind.Toggle,
+            settings => settings.WindowsExplorer,
+            (settings, value) => UserSettingsEditor.With(settings, windowsExplorer: AsBool(value)), []),
+
+        new("windowsPowerShell", TopBarPageId, "Открывать Windows PowerShell по сочетанию",
+            "Выключите для вызова Glance. Лупа всегда открывает Glance. Требуется верхняя панель.",
+            ["powershell", "терминал", "glance", "команды"], SettingKind.Toggle,
+            settings => settings.WindowsPowerShell,
+            (settings, value) => UserSettingsEditor.With(settings, windowsPowerShell: AsBool(value)), []),
+
         new(
             "glanceAppIcons",
             TopBarPageId,

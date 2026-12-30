@@ -152,6 +152,7 @@ public sealed partial class DesktopLayerWindow
 
     private void OnGridPointerPressed(object sender, PointerRoutedEventArgs e)
     {
+        if (IsWidgetSource(e.OriginalSource as DependencyObject)) return;
         var pointer = e.GetCurrentPoint(Root);
         if (_nativeFileDrag || !pointer.Properties.IsLeftButtonPressed) return;
         if (_pointerStart is not null)

@@ -15,18 +15,40 @@ public sealed partial class DockWindow
     private readonly IApplicationLauncher _groupLauncher;
     private readonly ShelfBank _leftShelves = new(DockGroupSide.Left);
     private readonly ShelfBank _rightShelves = new(DockGroupSide.Right);
-    private IReadOnlyList<DockAppGroup> _groupConfig = [];
+    private DockAppGroup[] _groupConfig = [];
     private MonitorBounds? _groupScreen;
     private MonitorBounds? _groupWork;
     private long _groupNextWorkArea;
     private bool _groupEdgeOverWindows;
+    private string _contextProcess = "";
+
+    private void SelectContextGroups(uint pid)
+    {
+        if (!_lastDockSettings.DockGroupsEnabled ||
+            !_lastDockSettings.DockAppGroups.Any(g => g.Name.StartsWith('@'))) return;
+        var name = "";
+        if (pid != Environment.ProcessId)
+        {
+            try
+            {
+                using var process = System.Diagnostics.Process.GetProcessById((int)pid);
+                name = process.ProcessName;
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { return; }
+        }
+        if (_contextProcess == name) return;
+        _contextProcess = name;
+        UpdateGroupConfig(_lastDockSettings, false);
+    }
 
     private GlazeShell.Core.Theming.GlassBackdrop? ReadDockGroupPalette() => _dockSample;
 
     private void UpdateGroupConfig(UserSettings settings, bool repaint = true)
     {
         _groupEdgeOverWindows = settings.DockGroupsEdgeOverWindows;
-        var next = settings.DockEnabled && settings.DockGroupsEnabled ? settings.DockAppGroups : [];
+        DockAppGroup[] next = settings.DockEnabled && settings.DockGroupsEnabled ?
+            settings.DockAppGroups.Where(g => !g.Name.StartsWith('@') ||
+                g.Name[1..].Equals(_contextProcess, StringComparison.OrdinalIgnoreCase)).ToArray() : [];
         if (!_groupConfig.SequenceEqual(next))
         {
             _groupConfig = next;
@@ -56,7 +78,7 @@ public sealed partial class DockWindow
 
     private bool ObserveGroupShelves(bool cursorAvailable, int x, int y)
     {
-        if (_groupConfig.Count == 0) return false;
+        if (_groupConfig.Length == 0) return false;
         // Like the Dock, reserve only the shelf's own footprint, not the whole desktop.
         var allow = !_suppressed && !_nativeHiddenForHandoff &&
             !_overviewVisible && !_taskViewHidden && !_windowSwitch.Pending && !_windowSwitch.Closing &&

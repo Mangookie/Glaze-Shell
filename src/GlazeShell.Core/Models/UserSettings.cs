@@ -131,7 +131,9 @@ public sealed record UserSettings
         bool topBarMatte = true, bool dockMatte = true, bool startMenuMatte = true, bool dockMonochromeIcons = false,
         bool dockGroupsEnabled = false, bool hideGroupedDesktopIcons = false, IReadOnlyList<DockAppGroup>? dockAppGroups = null,
         bool dockGroupsEdgeOverWindows = false, bool glazeTaskManagerEnabled = true,
-        int taskManagerWidth = DefaultTaskManagerWidth, int taskManagerHeight = DefaultTaskManagerHeight)
+        int taskManagerWidth = DefaultTaskManagerWidth, int taskManagerHeight = DefaultTaskManagerHeight,
+        bool windowsExplorer = false, bool windowsPowerShell = false,
+        int magnification = 100, int popupSpeed = 100, string searchKey = "Ctrl+K")
     {
         Language = ModelValidation.Required(language, nameof(language));
         ActiveThemeId = ModelValidation.Optional(activeThemeId, nameof(activeThemeId));
@@ -174,6 +176,11 @@ public sealed record UserSettings
         TopBarVolumePercent = topBarVolumePercent;
         TopBarDeviceRowLimit = NormalizeDeviceRowLimit(topBarDeviceRowLimit);
         GlanceAppIcons = glanceAppIcons;
+        Magnification = Math.Clamp(magnification, 0, 100);
+        PopupSpeed = Math.Clamp(popupSpeed, 50, 200);
+        SearchKey = searchKey is "Alt+Space" or "Ctrl+Shift+K" or "Off" ? searchKey : "Ctrl+K";
+        WindowsExplorer = windowsExplorer;
+        WindowsPowerShell = windowsPowerShell;
         SystemAppearanceEnabled = systemAppearanceEnabled;
         GlazeWallpaperEnabled = glazeWallpaperEnabled;
         GlazeDesktopLayerEnabled = glazeDesktopLayerEnabled;
@@ -371,6 +378,11 @@ public sealed record UserSettings
     /// так же, как dock и слой рабочего стола.
     /// </summary>
     public bool GlanceAppIcons { get; }
+    public int Magnification { get; }
+    public int PopupSpeed { get; }
+    public string SearchKey { get; }
+    public bool WindowsExplorer { get; }
+    public bool WindowsPowerShell { get; }
 
     /// <summary>
     /// Переносить оформление Glaze на Windows: системный акцент, светлый или тёмный режим

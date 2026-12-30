@@ -23,7 +23,19 @@ namespace GlazeShell.App.Presentation;
 public sealed class ShellMonitorTarget
 {
     private readonly IMonitorManager _monitors;
+    private string? _preferred;
     private MonitorInfo? _target;
+
+    internal void Prefer(string? device)
+    {
+        if (device == _preferred) return;
+        _preferred = device;
+        Resolve();
+    }
+
+    private MonitorInfo? Select(IReadOnlyList<MonitorInfo> monitors) =>
+        monitors.FirstOrDefault(m => m.IsConnected && m.DeviceName == _preferred)
+        ?? ShellPlacementResolver.SelectTarget(monitors);
     private bool _resolved;
 
     public ShellMonitorTarget(IMonitorManager monitors)
@@ -57,7 +69,7 @@ public sealed class ShellMonitorTarget
         ArgumentNullException.ThrowIfNull(monitors);
 
         _resolved = true;
-        _target = ShellPlacementResolver.SelectTarget(monitors);
+        _target = Select(monitors);
     }
 
     private void Resolve()
@@ -66,7 +78,7 @@ public sealed class ShellMonitorTarget
 
         try
         {
-            _target = ShellPlacementResolver.SelectTarget(_monitors.GetMonitors());
+            _target = Select(_monitors.GetMonitors());
         }
         catch (Exception exception) when (exception is not OutOfMemoryException and not StackOverflowException)
         {

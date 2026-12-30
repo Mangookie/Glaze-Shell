@@ -72,7 +72,9 @@ public static class UserSettingsEditor
         bool clearStartMenuPosition = false, bool? overviewDesktopDrag = null, bool? edgeDesktopDrag = null,
         bool? overviewHints = null, StartMenuEdge? startMenuEdge = null,
         bool? topBarMatte = null, bool? dockMatte = null, bool? startMenuMatte = null, bool? dockGroupsEdgeOverWindows = null,
-        bool? glazeTaskManagerEnabled = null, int? taskManagerWidth = null, int? taskManagerHeight = null)
+        bool? glazeTaskManagerEnabled = null, int? taskManagerWidth = null, int? taskManagerHeight = null,
+        bool? windowsExplorer = null, bool? windowsPowerShell = null,
+        int? magnification = null, int? popupSpeed = null, string? searchKey = null)
     {
         ArgumentNullException.ThrowIfNull(source);
 
@@ -106,6 +108,11 @@ public static class UserSettingsEditor
             topBarHidesWithQuickSettings: topBarHidesWithQuickSettings ?? source.TopBarHidesWithQuickSettings,
             topBarVolumePercent: topBarVolumePercent ?? source.TopBarVolumePercent,
             topBarDeviceRowLimit: topBarDeviceRowLimit ?? source.TopBarDeviceRowLimit,
+            magnification: magnification ?? source.Magnification,
+            popupSpeed: popupSpeed ?? source.PopupSpeed,
+            searchKey: searchKey ?? source.SearchKey,
+            windowsExplorer: windowsExplorer ?? source.WindowsExplorer,
+            windowsPowerShell: windowsPowerShell ?? source.WindowsPowerShell,
             glanceAppIcons: glanceAppIcons ?? source.GlanceAppIcons,
             systemAppearanceEnabled: systemAppearanceEnabled ?? source.SystemAppearanceEnabled,
             glazeWallpaperEnabled: glazeWallpaperEnabled ?? source.GlazeWallpaperEnabled,

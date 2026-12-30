@@ -1174,6 +1174,7 @@ public sealed partial class TopBarWindow : Window
     /// </summary>
     private void OnRevealWatchTick(object? sender, object e)
     {
+        if (ShellActivity.Pause(_revealWatch)) return;
         if (_closed || _hwnd == 0) return;
         if (_taskViewBarVisible)
         {
@@ -2192,7 +2193,7 @@ public sealed partial class TopBarWindow : Window
 
     private void SetRevealWatchInterval(bool interactive)
     {
-        var interval = interactive ? InteractiveRevealInterval : IdleRevealInterval;
+        var interval = interactive ? InteractiveRevealInterval : ShellActivity.Delay(IdleRevealInterval);
         if (_revealWatch.Interval != interval)
         {
             _revealWatch.Interval = interval;
@@ -2830,6 +2831,12 @@ public sealed partial class TopBarWindow : Window
     /// Реакция на изменение конфигурации мониторов: верхняя панель переезжает на целевой
     /// монитор вместе с остальной оболочкой, без перезапуска (функция I6).
     /// </summary>
+    internal void UseDisplay(string? device)
+    {
+        _monitorTarget.Prefer(device);
+        UpdateOverlayBounds();
+    }
+
     private void OnDisplayChanged(DisplayChanged changed)
     {
         _monitorTarget.Update(changed.Monitors);

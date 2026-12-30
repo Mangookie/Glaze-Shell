@@ -43,7 +43,7 @@ internal static class TopBarPopupMotion
         var scale = expand && !reversing ? 0.9 : previousTransform?.ScaleY ?? 1;
         var translation = new CompositeTransform { TranslateY = fromOffset, ScaleY = scale };
         element.RenderTransform = translation;
-        var time = TimeSpan.FromMilliseconds(showing ? 220 : HideMilliseconds);
+        var time = TimeSpan.FromMilliseconds((showing ? 220 : HideMilliseconds) * 100 / ((Application.Current as App)?.PopupSpeed ?? 100));
         var storyboard = new Storyboard();
         var slideAnimation = new DoubleAnimation
         {

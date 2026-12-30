@@ -208,6 +208,11 @@ internal sealed class DockPreviewsWindow : Window
             _surface.Children.Add(interaction);
             interaction.PointerEntered += (_, _) => interaction.BorderBrush = accent;
             interaction.PointerExited += (_, _) => interaction.BorderBrush = null;
+            interaction.RightTapped += (_, args) =>
+            {
+                args.Handled = true;
+                if (_opened && !_closing) WorkspaceWindows.NextDisplay(window);
+            };
             if (showClose) interaction.PointerPressed += (_, _) => SelectionPressed?.Invoke();
             var cardIdentity = identities[index];
             interaction.Tapped += (_, args) =>

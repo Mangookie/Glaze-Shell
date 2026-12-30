@@ -34,13 +34,33 @@ public sealed class ExplorerViewModel : INotifyPropertyChanged
     private readonly ISettingsManager _settings;
     private readonly DispatcherQueue _dispatcher;
 
-    private readonly Stack<string> _back = new();
-    private readonly Stack<string> _forward = new();
+    internal sealed class FolderTab(string path)
+    {
+        public string Path { get; set; } = path;
+        public Stack<string> Back { get; } = new();
+        public Stack<string> Forward { get; } = new();
+    }
+
+    internal FolderTab ActiveTab { get; private set; } = new(string.Empty);
+    private Stack<string> _back => ActiveTab.Back;
+    private Stack<string> _forward => ActiveTab.Forward;
+
+    internal async Task SelectTabAsync(FolderTab tab)
+    {
+        ActiveTab = tab;
+        OnPropertyChanged(nameof(CurrentPath));
+        OnPropertyChanged(nameof(Title));
+        OnPropertyChanged(nameof(Breadcrumb));
+        OnPropertyChanged(nameof(CanGoBack));
+        OnPropertyChanged(nameof(CanGoForward));
+        OnPropertyChanged(nameof(CanGoUp));
+        await LoadAsync();
+    }
     private readonly Dictionary<string, ImageSource> _iconCache = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _iconRequested = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<FileSystemEntry> _entries = [];
 
-    private string _currentPath = string.Empty;
+    private string _currentPath { get => ActiveTab.Path; set => ActiveTab.Path = value; }
     private string _statusText = "Выберите папку";
     private bool _isBusy;
     private FileSystemSortColumn _sortColumn = FileSystemSortColumn.Name;

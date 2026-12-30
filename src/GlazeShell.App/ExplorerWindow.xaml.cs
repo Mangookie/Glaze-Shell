@@ -83,6 +83,12 @@ public sealed partial class ExplorerWindow : Window
         Activated += OnActivated;
         Closed += OnClosed;
 
+        _tabs.Add(ViewModel.ActiveTab);
+        ViewModel.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(ExplorerViewModel.CurrentPath)) RenderTabs();
+        };
+        RenderTabs();
         _ = StartAsync(startPath);
     }
 
@@ -195,12 +201,19 @@ public sealed partial class ExplorerWindow : Window
 
         if (item.IsFolder)
         {
+            var newTab = new MenuFlyoutItem { Text = "Открыть в новой вкладке" };
+            newTab.Click += (_, _) => AddTab(item.FullPath);
+            flyout.Items.Add(newTab);
             var newWindow = new MenuFlyoutItem { Text = "Открыть в новом окне" };
             newWindow.Click += (_, _) => NewWindowRequested?.Invoke(this, item.FullPath);
             flyout.Items.Add(newWindow);
         }
 
         flyout.Items.Add(new MenuFlyoutSeparator());
+
+        var shelf = new MenuFlyoutItem { Text = "На полку" };
+        shelf.Click += (_, _) => ShelfWindow.AddPath(item.FullPath);
+        flyout.Items.Add(shelf);
 
         var copyPath = new MenuFlyoutItem { Text = "Копировать путь" };
         copyPath.Click += (_, _) => CopyPath(item.FullPath);

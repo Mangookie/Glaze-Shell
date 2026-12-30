@@ -144,6 +144,7 @@
                 </DataTemplate>
             </GridView.ItemTemplate>
         </GridView>
+        <Canvas x:Name="WidgetSurface" />
         <Canvas x:Name="InteractionOverlay" IsHitTestVisible="False">
             <Border x:Name="ItemMenuAnchor" Width="1" Height="1" />
             <Border x:Name="DragGuide" Visibility="Collapsed" CornerRadius="18" BorderThickness="{StaticResource DesktopSelectionStroke}"

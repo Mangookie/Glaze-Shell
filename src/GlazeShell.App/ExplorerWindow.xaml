@@ -83,22 +83,10 @@
                     </Button>
                 </StackPanel>
 
-                <StackPanel
-                    Grid.Column="1"
-                    VerticalAlignment="Center"
-                    Spacing="2">
-                    <TextBlock
-                        FontSize="16"
-                        FontWeight="SemiBold"
-                        Foreground="{StaticResource GlazeTextPrimaryBrush}"
-                        Text="{x:Bind ViewModel.Title, Mode=OneWay}"
-                        TextTrimming="CharacterEllipsis" />
-                    <TextBlock
-                        FontSize="12"
-                        Foreground="{StaticResource GlazeTextMutedBrush}"
-                        Text="{x:Bind ViewModel.Breadcrumb, Mode=OneWay}"
-                        TextTrimming="CharacterEllipsis" />
-                </StackPanel>
+                <TextBox x:Name="Address" Grid.Column="1" CornerRadius="14"
+                    VerticalAlignment="Center" KeyDown="OnAddressKey"
+                    AutomationProperties.Name="Путь к папке" PlaceholderText="Перейти к папке…"
+                    Text="{x:Bind ViewModel.CurrentPath, Mode=OneWay}" />
 
                 <StackPanel
                     Grid.Column="2"
@@ -146,6 +134,23 @@
             </Grid>
         </Border>
 
+        <Grid Grid.Row="1" RowSpacing="6">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid Margin="14,6,14,0" ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ScrollViewer HorizontalScrollMode="Enabled" HorizontalScrollBarVisibility="Auto" VerticalScrollMode="Disabled">
+                    <StackPanel x:Name="FolderTabs" Orientation="Horizontal" Spacing="6" />
+                </ScrollViewer>
+                <Button Grid.Column="1" Content="＋" Click="OnNewTab" AutomationProperties.Name="Новая вкладка" />
+                <Button Grid.Column="2" Content="Полка" Click="OnShelf" />
+            </Grid>
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="248" />
@@ -410,6 +415,7 @@
             </Grid>
         </Grid>
 
+        </Grid>
         <Border
             Grid.Row="2"
             Padding="14,8"

@@ -118,6 +118,8 @@ public partial class App : Application
     /// Глобальная горячая клавиша <c>Ctrl K</c> (B1): открывает поиск Glance в верхней
     /// панели, даже когда приложение не в фокусе.
     /// </summary>
+    internal int PopupSpeed => _settingsManager?.GetSettings().PopupSpeed ?? 100;
+    private string? _registeredSearchKey;
     private GlobalHotkey? _hotkey;
     private GlobalHotkey? _gestureHotkey;
     private GlobalHotkey? _desktopGestureHotkey;
@@ -195,6 +197,7 @@ public partial class App : Application
     /// интерфейса: локальные функции запуска недоступны обработчикам окна.
     /// </summary>
     private Action? _applyUiMode;
+    internal WorkspaceModule? Workspaces { get; private set; }
 
     private bool _eventSourcesStarted;
 
@@ -367,6 +370,13 @@ public partial class App : Application
         // открытие показывает уже существующее окно и, если передана папка, переходит в неё.
         void OpenExplorer(string? path)
         {
+            if (settingsManager.GetSettings().WindowsExplorer)
+            {
+                if (string.IsNullOrWhiteSpace(path)) FileExplorer.Open();
+                else if (System.IO.Directory.Exists(path)) ShellTargets.Open(path);
+                return;
+            }
+
             if (_explorer is null)
             {
                 _explorer = CreateExplorer(path);
@@ -841,6 +851,7 @@ public partial class App : Application
                 _maximizeLayoutHover = null;
             }
             ApplyDock(!_safeMode && current.DockEnabled);
+            Workspaces?.SetActive(!_safeMode);
             ApplyStartMenu(!_safeMode && (current.TopBarEnabled || current.DockEnabled));
             window.UpdateShellCommands(_startMenu is not null, _topBar is not null, _gestureHotkey is not null);
             ApplyTaskbarReplacement(IsShellUiActive);
@@ -879,6 +890,15 @@ public partial class App : Application
             UpdateDesktopDockBounds();
         }
 
+        Workspaces = new WorkspaceModule(store.RootDirectory, settingsManager, monitorManager, (dock, bar) =>
+        {
+            _dock?.UseDisplay(dock);
+            _topBar?.UseDisplay(bar);
+        }, hidden =>
+        {
+            _dock?.SetSuppressed(hidden);
+            _topBar?.SetSuppressed(hidden);
+        });
         _applyUiMode = ApplyUiMode;
         ApplyUiMode();
         ApplySystemAppearance();
@@ -894,6 +914,7 @@ public partial class App : Application
             {
                 var current = settingsManager.GetSettings();
                 var impact = SettingsImpacts.Between(appliedSettings, current);
+                if (current.SearchKey != appliedSettings.SearchKey) UpdateSearchHotkey();
                 appliedSettings = current;
                 if (impact.HasFlag(SettingsImpact.ShellIntegration)) ApplyUiMode();
                 else if ((impact & (SettingsImpact.Palette | SettingsImpact.DesktopIcons | SettingsImpact.Motion)) != 0)
@@ -1808,6 +1829,7 @@ public partial class App : Application
 
         // Горячая клавиша снимается до закрытия панели: иначе нажатие Ctrl K могло бы
         // прийти в уже закрывающееся окно.
+        TryShutdownStep("workspaces", () => Workspaces?.Dispose());
         TryShutdownStep("hotkey", () =>
         {
             _hotkey?.Dispose();
@@ -1938,6 +1960,7 @@ public partial class App : Application
 
         TryShutdownStep("explorer", () =>
         {
+            ShelfWindow.CloseShelf();
             _explorer?.Close();
             _explorer = null;
         });
@@ -2174,13 +2197,46 @@ public partial class App : Application
             _hotkey = null;
             return;
         }
-        if (_hotkey is not null) return;
-        _hotkey = GlobalHotkey.TryRegister(GlobalHotkey.Modifier.Control, (uint)'K',
-            exception => _logger.Write(GlazeLogLevel.Error, "Hotkey", "The Ctrl K handler failed.", exception));
+        var key = _settingsManager?.GetSettings().SearchKey ?? "Ctrl+K";
+        if (_hotkey is not null && _registeredSearchKey == key) return;
+        _hotkey?.Dispose();
+        _hotkey = null;
+        if (key == "Off") return;
+        var modifiers = key switch
+        {
+            "Ctrl+Shift+K" => GlobalHotkey.Modifier.Control | GlobalHotkey.Modifier.Shift,
+            "Alt+Space" => GlobalHotkey.Modifier.Alt,
+            _ => GlobalHotkey.Modifier.Control
+        };
+        _hotkey = GlobalHotkey.TryRegister(modifiers | GlobalHotkey.Modifier.NoRepeat, key == "Alt+Space" ? 32u : (uint)'K',
+            exception => _logger.Write(GlazeLogLevel.Error, "Hotkey", "Search hotkey failed.", exception));
+        _registeredSearchKey = key;
         if (_hotkey is not null) _hotkey.Pressed += OnHotkeyPressed;
+        else _logger.Write(GlazeLogLevel.Warning, "Hotkey", $"Unavailable shortcut: {key}");
     }
 
-    private void OnHotkeyPressed(object? sender, EventArgs e) => _topBar?.FocusSearch();
+    private void OnHotkeyPressed(object? sender, EventArgs e)
+    {
+        if (_settingsManager?.GetSettings().WindowsPowerShell != true)
+        {
+            _topBar?.FocusSearch();
+            return;
+        }
+
+        try
+        {
+            using var process = Process.Start(new ProcessStartInfo(
+                System.IO.Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"))
+            {
+                UseShellExecute = true,
+                WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
+            });
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            _topBar?.FocusSearch();
+        }
+    }
 
     private void StartEventSources(ShellEventCoordinator sources)
     {

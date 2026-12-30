@@ -321,7 +321,7 @@
                             KeyDown="OnSearchKeyDown"
                             LostFocus="OnSearchLostFocus"
                             PlaceholderForeground="{StaticResource GlazeBarTextSecondaryBrush}"
-                            PlaceholderText="Поиск приложений, файлов, настроек…"
+                            PlaceholderText="Glance · / файлы   = расчёт   > команды   @ окна"
                             Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                             UseSystemFocusVisuals="False">
                             <TextBox.Template>

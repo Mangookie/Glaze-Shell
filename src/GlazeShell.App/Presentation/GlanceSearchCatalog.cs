@@ -16,10 +16,6 @@ namespace GlazeShell.App.Presentation;
 /// постоянно, а снимок дешёвый. Страницы настроек и команды заданы статически: это
 /// фиксированные цели, а не обнаруженные данные.
 /// </para>
-/// <para>
-/// Поиск по файлам (индекс Windows Search) в этом слайсе не реализован: он требует
-/// OLE DB-провайдера и отдельной обработки ошибок, поэтому отмечен как следующий шаг B1.
-/// </para>
 /// </remarks>
 public sealed class GlanceSearchCatalog
 {
@@ -73,6 +69,49 @@ public sealed class GlanceSearchCatalog
         for (var index = 0; index < windows.Count; index++) yield return windows[index];
         foreach (var setting in Settings) yield return setting;
         foreach (var command in Commands) yield return command;
+    }
+
+    public IReadOnlyList<GlanceResult> Search(string query, int limit)
+    {
+        var text = query.Trim();
+        if (text.Length == 0) return [];
+        if (GlanceCalculator.Evaluate(text) is { } answer)
+            return [new(GlanceResultKind.Command, "copy:" + answer, answer, "Enter · Скопировать результат")];
+        if (text[0] == '=') return [];
+        if (text[0] == '/') return FindFiles(text[1..].Trim(), limit);
+        if (text[0] is '>' or '@')
+        {
+            var items = text[0] == '>' ? Commands : GetWindowSnapshot();
+            return text.Length == 1 ? items.Take(limit).ToArray() : GlanceRanker.Rank(items, text[1..], limit);
+        }
+        return GlanceRanker.Rank(BuildCandidates(), text, limit);
+    }
+
+    private static List<GlanceResult> FindFiles(string term, int limit)
+    {
+        List<GlanceResult> matches = [];
+        if (term.Length < 2) return matches;
+        string?[] folders = [Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+            Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+            GlazeShell.Windows.Shell.FileExplorer.TryGetDownloadsDirectory()];
+        foreach (var folder in folders.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (string.IsNullOrWhiteSpace(folder)) continue;
+            try
+            {
+                foreach (var path in Directory.EnumerateFileSystemEntries(folder, "*",
+                    new EnumerationOptions { MaxRecursionDepth = 2, RecurseSubdirectories = true,
+                        AttributesToSkip = FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReparsePoint }).Take(3000))
+                {
+                    var name = Path.GetFileName(path);
+                    if (!name.Contains(term, StringComparison.OrdinalIgnoreCase)) continue;
+                    matches.Add(new(GlanceResultKind.Command, "reveal:" + path, name, "Показать в папке · " + Path.GetDirectoryName(path)));
+                    if (matches.Count == limit) return matches;
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { continue; }
+        }
+        return matches;
     }
 
     private IReadOnlyList<GlanceResult> GetWindowSnapshot()
@@ -224,8 +263,9 @@ public sealed class GlanceSearchCatalog
     /// </summary>
     private static readonly GlanceResult[] Commands =
     [
+        new(GlanceResultKind.Command, "shelf", "Открыть полку", "Glaze Shelf", "shelf полка буфер"),
         new(GlanceResultKind.Command, "open-shell", "Открыть Glaze Shell", "Главное окно", "glaze shell окно главное"),
-        new(GlanceResultKind.Command, "open-explorer", "Открыть проводник Glaze Shell", "Explorer", "explorer проводник папки файлы"),
+        new(GlanceResultKind.Command, "open-explorer", "Открыть проводник", "Explorer", "explorer проводник папки файлы"),
         new(GlanceResultKind.Command, "refresh-apps", "Обновить список приложений", "Поиск", "refresh обновить сканирование"),
         new(GlanceResultKind.Command, "open-downloads", "Открыть папку «Загрузки»", "Проводник", "downloads загрузки"),
         new(GlanceResultKind.Command, "open-recycle-bin", "Открыть корзину", "Проводник", "recycle bin корзина мусор"),

@@ -657,7 +657,7 @@ public sealed class TopBarViewModel : INotifyPropertyChanged, IDisposable
             }
 
             ApplyResults(ranked.Select(result => new GlanceResultViewModel(result)));
-            if (!_catalog.IsApplicationListLoaded)
+            if (!_catalog.IsApplicationListLoaded && query.TrimStart()[0] is not ('/' or '=' or '>' or '@'))
             {
                 await _catalog.EnsureApplicationsAsync();
                 if (generation == _searchGeneration)
@@ -682,7 +682,7 @@ public sealed class TopBarViewModel : INotifyPropertyChanged, IDisposable
     }
 
     private Task<IReadOnlyList<GlanceResult>> RankQueryAsync(string query) =>
-        Task.Run(() => GlanceRanker.Rank(_catalog.BuildCandidates(), query, MaxResults));
+        Task.Run(() => _catalog.Search(query, MaxResults));
 
     private void ApplyResults(IEnumerable<GlanceResultViewModel> results)
     {
@@ -804,8 +804,24 @@ public sealed class TopBarViewModel : INotifyPropertyChanged, IDisposable
 
     private async Task RunCommandAsync(string commandId)
     {
+        if (commandId.StartsWith("copy:", StringComparison.Ordinal))
+        {
+            var package = new global::Windows.ApplicationModel.DataTransfer.DataPackage();
+            package.SetText(commandId[5..]);
+            global::Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
+            return;
+        }
+        if (commandId.StartsWith("reveal:", StringComparison.Ordinal))
+        {
+            ShellTargets.ShowInExplorer(commandId[7..]);
+            return;
+        }
         switch (commandId)
         {
+            case "shelf":
+                ShelfWindow.ShowShelf();
+                break;
+
             case "open-shell":
                 ActivateRequested?.Invoke(this, EventArgs.Empty);
                 break;

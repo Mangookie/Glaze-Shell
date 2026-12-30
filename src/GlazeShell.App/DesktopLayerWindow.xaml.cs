@@ -83,6 +83,7 @@ public sealed partial class DesktopLayerWindow : Window
         _displayChanged = events.Subscribe<DisplayChanged>(OnDisplayChanged);
         _foregroundChanged = events.Subscribe<ForegroundWindowChanged>(_ => DispatcherQueue.TryEnqueue(() =>
         {
+            ScheduleWidgets();
             if (!_closed && _pointerStart is null && _contextFlyout is null && _desktopDialog is null)
                 PlaceAtDesktopLevel();
         }));
@@ -97,12 +98,14 @@ public sealed partial class DesktopLayerWindow : Window
         Bindings?.Update();
 
         ConfigureDesktopLevelWindow();
+        InitializeWidgets(store.RootDirectory);
 
         Activated += OnActivated;
 
         Closed += (_, _) =>
         {
             _closed = true;
+            StopWidgets();
             _contextFlyout?.Hide();
             _desktopDialog?.Hide();
             _gridMouseWatch.Stop();
@@ -385,6 +388,7 @@ public sealed partial class DesktopLayerWindow : Window
 
             _monitorTarget.Update(changed.Monitors);
             UpdatePlacement();
+            ArrangeWidgets();
         });
     }
 
@@ -445,6 +449,8 @@ public sealed partial class DesktopLayerWindow : Window
             ClearDesktopSelection();
         var menu = CreateDesktopMenu();
         AddGridCommands(menu);
+        AddCommand(menu.Items, "Добавить виджет", "\uE710", WidgetGalleryAsync);
+        AddMenuItem(menu, "Собрать виджеты справа", "\uE8A1", StackWidgets);
         AddMenuItem(menu, "Открыть папку рабочего стола", "", () => ShellTargets.Open("shell:Desktop"));
         AddMenuItem(menu, "Корзина", "", () => ShellTargets.Open("shell:RecycleBinFolder"));
         menu.Items.Add(new MenuFlyoutSeparator());

@@ -915,6 +915,12 @@ public sealed partial class DockWindow : Window
     /// Реакция на изменение конфигурации мониторов: dock перекладывается на целевой монитор
     /// без перезапуска оболочки (функция I6).
     /// </summary>
+    internal void UseDisplay(string? device)
+    {
+        _monitorTarget.Prefer(device);
+        UpdateDockSize();
+    }
+
     private void OnDisplayChanged(DisplayChanged changed)
     {
         _monitorTarget.Update(changed.Monitors);
@@ -1024,6 +1030,7 @@ public sealed partial class DockWindow : Window
         }
 
         _foregroundHwnd = hwnd;
+        SelectContextGroups(processId);
         PanelOcclusion.RefreshOnNextCheck();
         _desktopForeground = (Application.Current as App)?.IsDesktopWindow(hwnd, processId) == true;
         var own = !_desktopForeground && processId == _ownProcessId;
@@ -1336,6 +1343,7 @@ public sealed partial class DockWindow : Window
     /// </summary>
     private void OnCursorWatchTick(object? sender, object e)
     {
+        if (ShellActivity.Pause(_cursorWatch)) return;
         if (_hwnd == 0)
         {
             return;
@@ -1353,7 +1361,7 @@ public sealed partial class DockWindow : Window
         var previewHovered = ObserveWindowPreviews(screenX, screenY, inside);
         SampleDockContrast(inside);
         var groupHovered = ObserveGroupShelves(cursorAvailable, screenX, screenY);
-        var interval = inside || previewHovered || groupHovered ? ActiveCursorInterval : IdleCursorInterval;
+        var interval = inside || previewHovered || groupHovered ? ActiveCursorInterval : ShellActivity.Delay(IdleCursorInterval);
         if (_cursorWatch.Interval != interval)
         {
             _cursorWatch.Interval = interval;
@@ -1409,7 +1417,7 @@ public sealed partial class DockWindow : Window
 
             var distance = Math.Abs(pointerX - center);
             var normalized = distance / sigma;
-            var influence = Math.Exp(-(normalized * normalized));
+            var influence = Math.Exp(-(normalized * normalized)) * (_lastDockSettings.Magnification / 100.0);
             _targetScales[index] = 1.0 + (maxDelta * influence);
             _targetLifts[index] = HoverLift * _layoutScale * influence;
 
