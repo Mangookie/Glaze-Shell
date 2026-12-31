@@ -193,7 +193,7 @@ public sealed partial class DesktopLayerWindow
         _pointerId = e.Pointer.PointerId;
         _pointerPressTimestamp = pointer.Timestamp;
         _gridMouseGesture = e.Pointer.PointerDeviceType == PointerDeviceType.Mouse;
-        if (_gridMouseGesture) _gridMouseWatch.Start();
+        if (_gridMouseGesture) _gridMouseWatch.StartManaged();
         _dragKey = icon is null ? null : DesktopTilePanel.Key(icon);
         _toggleSelection = control;
         _addToMarquee = extend;
@@ -502,7 +502,7 @@ public sealed partial class DesktopLayerWindow
     {
         if (_closed || !_gridMouseGesture || _pointerStart is null)
         {
-            _gridMouseWatch.Stop();
+            _gridMouseWatch.StopManaged();
             return;
         }
 
@@ -543,7 +543,7 @@ public sealed partial class DesktopLayerWindow
 
     private void ResetGridInteraction()
     {
-        _gridMouseWatch.Stop();
+        _gridMouseWatch.StopManaged();
         _gridMouseGesture = false;
         _gridMouseReleased = false;
         _fileDragAttempted = false;

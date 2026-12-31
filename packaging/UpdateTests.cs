@@ -2,8 +2,29 @@ using System;
 
 internal static class UpdateTests
 {
-    private static void Main()
+    [STAThread]
+    private static void Main(string[] args)
     {
+        using (var form = (Launcher)Activator.CreateInstance(typeof(Launcher), true))
+        {
+            form.CreateControl();
+            var buttons = 0;
+            foreach (System.Windows.Forms.Control control in form.Controls)
+                if (control is System.Windows.Forms.Button) buttons++;
+            if (buttons != 3) throw new Exception("Launcher actions missing");
+        }
+        if (Launcher.ValidVersion(null) || Launcher.ValidVersion("0.0.0.0") || Launcher.ValidVersion("bad") ||
+            !Launcher.ValidVersion("134.0.1.0")) throw new Exception("Runtime detection");
+        if (Launcher.MicrosoftSigned(typeof(UpdateTests).Assembly.Location)) throw new Exception("Unsigned executable trusted");
+        if (args.Length > 1)
+        {
+            using (System.IO.File.OpenRead(args[1]))
+                if (!Launcher.MicrosoftSigned(args[1])) throw new Exception("Microsoft installer signature rejected");
+            Console.WriteLine("Microsoft installer signature accepted");
+        }
+        if (Launcher.MissingFile(args[0]) != null) throw new Exception(Launcher.MissingFile(args[0]));
+        if (Launcher.MissingFile(args[0] + ".missing") == null) throw new Exception("Missing payload");
+        Console.WriteLine("WebView2 installed: " + Launcher.HasWebView());
         const string pattern = @"{""draft"":false,""prerelease"":false,""tag_name"":""v1.2.3"",""assets"":[{""name"":""GlazeShell-1.2.3-win-x64.msi"",""browser_download_url"":""https://github.com/Mangookie/Glaze-Shell/releases/download/v1.2.3/GlazeShell-1.2.3-win-x64.msi"",""digest"":""sha256:HASH""}]}";
         var json = pattern.Replace("HASH", new string('a', 64));
         string digest, version;

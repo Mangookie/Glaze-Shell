@@ -44,7 +44,6 @@ public sealed partial class QuickAccessWindow : Window
     private GlazeShell.Core.Theming.GlassBackdrop? _backdropSample;
     private int _preparedWidth = 1;
     private int _preparedHeight = 1;
-    private readonly uint _ownProcessId = (uint)Environment.ProcessId;
     private long _shownAtTick;
     private bool _receivedInputFocus;
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _dismissTimer;
@@ -115,7 +114,7 @@ public sealed partial class QuickAccessWindow : Window
             StopShelfPreview();
             ReleaseAllWebsiteTabs();
             _closed = true;
-            _dismissTimer?.Stop();
+            _dismissTimer?.StopManaged();
             _switcherExclusion?.Dispose();
             _resizeSurface.Dispose();
             _backdrop?.Dispose();
@@ -307,7 +306,7 @@ public sealed partial class QuickAccessWindow : Window
         var version = _anchor.BeginClose();
         if (version is null && (!immediate || !_presented)) return;
 
-        _dismissTimer?.Stop();
+        _dismissTimer?.StopManaged();
         if (!_presented)
         {
             return;
@@ -323,7 +322,7 @@ public sealed partial class QuickAccessWindow : Window
             SetFullScreen(false, returnFocus: false);
             _resizeSurface.Reset();
             var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
-            var restoreFocus = restorePreviousFocus && !immediate && OverlayWindow.IsActiveWindow(hwnd) ? _returnFocus : 0;
+            var restoreFocus = PopupInteraction.ReturnTarget(hwnd, _returnFocus, restorePreviousFocus, immediate);
             _returnFocus = 0;
             AppWindow.MoveAndResize(new RectInt32(OffscreenX, OffscreenY, _preparedWidth, _preparedHeight));
             if (restoreFocus != 0) OverlayWindow.RestoreForegroundWindow(restoreFocus);
@@ -351,33 +350,14 @@ public sealed partial class QuickAccessWindow : Window
     {
         if (_closed || !_presented)
         {
-            _dismissTimer?.Stop();
+            _dismissTimer?.StopManaged();
             return;
         }
-
-        // Панели нужно время получить фокус после Show: пока идёт грейс-период, не трогаем.
-        if (_hiddenForSwitcher || (IsPinned && !IsFullScreen) || OverlayWindow.IsLeftButtonDown() || OverlayWindow.IsRightButtonDown() ||
-            Environment.TickCount64 - _shownAtTick <= 800)
-        {
-            return;
-        }
-
-        // Фокус у самой панели или в своём процессе — панель остаётся открытой.
-        if (!OverlayWindow.TryGetForegroundWindow(out var hwnd, out var processId))
-        {
-            return;
-        }
-
-        var panelHwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
-        if (hwnd == panelHwnd)
-        {
-            _receivedInputFocus = true;
-            return;
-        }
-        if (processId == _ownProcessId) return;
-
+        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+        if (OverlayWindow.IsActiveWindow(hwnd)) _receivedInputFocus = true;
+        if (!PopupInteraction.LostFocus(hwnd, _shownAtTick, _hiddenForSwitcher || (IsPinned && !IsFullScreen))) return;
         if (IsFullScreen) SetFullScreen(false, returnFocus: false);
-        else if (_receivedInputFocus) ClosePanel();
+        else if (_receivedInputFocus) ClosePanel(restorePreviousFocus: false);
     }
 
     /// <summary>Показывает панель под индикатором Bluetooth.</summary>
@@ -427,7 +407,7 @@ public sealed partial class QuickAccessWindow : Window
             _receivedInputFocus |= OverlayWindow.IsActiveWindow(hwnd);
         }
         TopBarPopupMotion.Show(Root, _themes.ReduceMotion);
-        _dismissTimer?.Start();
+        _dismissTimer?.StartManaged();
         ApplyShelfPalette();
 
     }

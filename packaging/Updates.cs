@@ -54,7 +54,7 @@ internal sealed partial class Launcher
 
     private async Task UpdateAsync(LinkLabel link, bool automatic)
     {
-        if (!link.Enabled) return;
+        if (!link.Enabled || checking) return;
         link.Enabled = false;
         link.Text = "Проверка…";
         string path = null;
@@ -121,7 +121,7 @@ internal sealed partial class Launcher
                                 throw new InvalidDataException("Контрольная сумма MSI не совпала.");
                         }
                     }
-                    if (IsDisposed || Process.GetProcessesByName("GlazeShell").Length != 0 || (automatic && !AutoUpdate)) return;
+                    if (IsDisposed || checking || Process.GetProcessesByName("GlazeShell").Length != 0 || (automatic && !AutoUpdate)) return;
                     using (Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "msiexec.exe"),
                         "/i \"" + path + "\" /passive /norestart") { UseShellExecute = false })) { }
                     path = null;

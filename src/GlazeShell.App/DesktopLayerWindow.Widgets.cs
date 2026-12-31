@@ -55,12 +55,12 @@ public sealed partial class DesktopLayerWindow
 
     private void ScheduleWidgets()
     {
-        _widgetTimer.Stop();
+        _widgetTimer.StopManaged();
         if (_closed || _tiles.Count == 0) return;
         if (ShellActivity.Suspended)
         {
             _widgetTimer.Interval = TimeSpan.FromSeconds(2);
-            _widgetTimer.Start();
+            _widgetTimer.StartManaged();
             return;
         }
         var now = DateTime.UtcNow;
@@ -86,7 +86,7 @@ public sealed partial class DesktopLayerWindow
         }
         if (delay == TimeSpan.MaxValue) return;
         _widgetTimer.Interval = delay < TimeSpan.FromMilliseconds(100) ? TimeSpan.FromMilliseconds(100) : delay;
-        _widgetTimer.Start();
+        _widgetTimer.StartManaged();
     }
 
     private bool Covered(Tile tile, PixelRect rect)
@@ -102,7 +102,7 @@ public sealed partial class DesktopLayerWindow
 
     private void StopWidgets()
     {
-        _widgetTimer.Stop();
+        _widgetTimer.StopManaged();
         foreach (var tile in _tiles)
         {
             tile.Removed = true;

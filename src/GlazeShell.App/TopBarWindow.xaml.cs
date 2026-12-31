@@ -175,7 +175,7 @@ public sealed partial class TopBarWindow : Window
                 else if (ReferenceEquals(panel, ResultsPanel) && ViewModel.HasQuery) ViewModel.ClearSearch();
                 else if (ReferenceEquals(panel, _networkPanel) && _networkPanel is { IsOpenOrOpening: true }) _networkPanel.ClosePanel(restorePreviousFocus: true);
                 else if (ReferenceEquals(panel, _bluetoothPanel) && _bluetoothPanel is { IsOpenOrOpening: true }) _bluetoothPanel.ClosePanel(restorePreviousFocus: true);
-                else if (ReferenceEquals(panel, _audioMixer) && _audioMixer.IsOpenOrOpening) _audioMixer.ClosePanel(restorePreviousFocus: true);
+                else if (ReferenceEquals(panel, _audioMixer) && _audioMixer.IsOpenOrOpening && !_audioMixer.HasModalPicker) _audioMixer.ClosePanel(restorePreviousFocus: true);
                 else if (ReferenceEquals(panel, _clockTools) && _clockTools.IsOpenOrOpening) _clockTools.ClosePanel(restorePreviousFocus: true);
                 else if (ReferenceEquals(panel, _quickAccess) && _quickAccess.IsOpenOrOpening && _quickAccess.CanDismissFromOutside) _quickAccess.ClosePanel(restorePreviousFocus: true);
                 else if (ReferenceEquals(panel, _runningAppsPanel) && _runningAppsPanel is { IsOpenOrOpening: true }) _runningAppsPanel.ClosePanel(restorePreviousFocus: true);
@@ -281,7 +281,7 @@ public sealed partial class TopBarWindow : Window
             _networkPanel?.Close();
             _networkPanel = null;
             CloseUtilityWindows();
-            _revealWatch.Stop();
+            _revealWatch.StopManaged();
             _revealWatch.Tick -= OnRevealWatchTick;
             ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
             ViewModel.QuickSettings.PropertyChanged -= OnQuickSettingsPropertyChanged;
@@ -1195,7 +1195,7 @@ public sealed partial class TopBarWindow : Window
         _revealWatch.Interval = IdleRevealInterval;
         _revealWatch.Tick -= OnRevealWatchTick;
         _revealWatch.Tick += OnRevealWatchTick;
-        _revealWatch.Start();
+        _revealWatch.StartManaged();
     }
 
     /// <summary>
@@ -2175,7 +2175,7 @@ public sealed partial class TopBarWindow : Window
         _panelWarmup = DispatcherQueue.CreateTimer();
         _panelWarmup.Interval = TimeSpan.FromMilliseconds(85);
         _panelWarmup.Tick += WarmNextSystemPanel;
-        _panelWarmup.Start();
+        _panelWarmup.StartManaged();
     }
 
     private void WarmNextSystemPanel(Microsoft.UI.Dispatching.DispatcherQueueTimer sender, object args)
@@ -2205,7 +2205,7 @@ public sealed partial class TopBarWindow : Window
     private void StopSystemPanelWarmup()
     {
         if (_panelWarmup is not { } timer) return;
-        timer.Stop();
+        timer.StopManaged();
         timer.Tick -= WarmNextSystemPanel;
         _panelWarmup = null;
     }

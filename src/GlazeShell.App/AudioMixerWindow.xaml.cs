@@ -81,7 +81,7 @@ public sealed partial class AudioMixerWindow : Window
         Closed += (_, _) =>
         {
             _closed = true;
-            _timer.Stop();
+            _timer.StopManaged();
             StopEqPreview();
             _backdrop?.Dispose();
             _backdrop = null;
@@ -153,7 +153,7 @@ public sealed partial class AudioMixerWindow : Window
         OverlayWindow.SetNonActivating(_handle, false);
         Activate();
         OverlayWindow.ActivateForInput(_handle);
-        _timer.Start();
+        _timer.StartManaged();
     }
 
     public void ClosePanel(bool immediate = false, bool restorePreviousFocus = true)
@@ -163,7 +163,7 @@ public sealed partial class AudioMixerWindow : Window
         _adaptiveHeight.Stop();
         var version = _anchor.BeginClose();
         if (version is null && (!immediate || !IsPresented)) return;
-        _timer.Stop();
+        _timer.StopManaged();
         if (!IsPresented) return;
         OutputPicker.IsDropDownOpen = false;
         InputPicker.IsDropDownOpen = false;
@@ -172,7 +172,7 @@ public sealed partial class AudioMixerWindow : Window
         {
             if (_closed || _anchor.WantsOpen || (version is { } stamp && !_anchor.IsCurrent(stamp))) return;
             IsPresented = false;
-            var restore = restorePreviousFocus && !immediate && OverlayWindow.IsActiveWindow(_handle) ? _previousFocus : 0;
+            var restore = PopupInteraction.ReturnTarget(_handle, _previousFocus, restorePreviousFocus, immediate);
             _previousFocus = 0;
             OverlayWindow.SetNonActivating(_handle, true);
             AppWindow.Move(new PointInt32(Offscreen, Offscreen));
@@ -190,21 +190,16 @@ public sealed partial class AudioMixerWindow : Window
 
     private void OnRootKeyDown(object sender, KeyRoutedEventArgs args)
     {
-        if (args.Key != global::Windows.System.VirtualKey.Escape ||
-            OutputPicker.IsDropDownOpen || InputPicker.IsDropDownOpen) return;
-        args.Handled = true;
+        if (!PopupInteraction.Escape(args, _eqPicking || OutputPicker.IsDropDownOpen || InputPicker.IsDropDownOpen)) return;
         ClosePanel();
     }
 
     private void OnTick()
     {
         if (_closed || !IsPresented || _eqPicking) return;
-        if (!OverlayWindow.IsLeftButtonDown() && !OverlayWindow.IsRightButtonDown() &&
-            Environment.TickCount64 - _shownAt > 800 &&
-            OverlayWindow.TryGetForegroundWindow(out var hwnd, out var process) &&
-            hwnd != _handle && process != (uint)Environment.ProcessId)
+        if (PopupInteraction.LostFocus(_handle, _shownAt, OutputPicker.IsDropDownOpen || InputPicker.IsDropDownOpen))
         {
-            ClosePanel();
+            ClosePanel(restorePreviousFocus: false);
             return;
         }
 

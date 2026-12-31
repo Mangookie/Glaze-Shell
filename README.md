@@ -19,7 +19,7 @@ Glaze Shell объединяет приложения, открытые окна
 
 **[Скачать установщик MSI](https://github.com/Mangookie/Glaze-Shell/releases/download/v0.1.0/GlazeShell-0.1.0-win-x64.msi)**　·　[Переносимая версия ZIP](https://github.com/Mangookie/Glaze-Shell/releases/download/v0.1.0/GlazeShell-0.1.0-win-x64.zip)　·　[SHA-256](https://github.com/Mangookie/Glaze-Shell/releases/download/v0.1.0/SHA256SUMS.txt)
 
-Для Windows 10 x64 (1809 и выше) и Windows 11 x64. В сборку включены .NET 10 и Windows App SDK. Веб-панелям требуется WebView2 Runtime.
+Для Windows 10 x64 (1809 и выше) и Windows 11 x64. В сборку включены .NET 10 и Windows App SDK. При обычном запуске через лаунчер Glaze проверяет комплект файлов и наличие WebView2 Runtime. Если его нет, лаунчер предлагает установить компонент с сайта Microsoft. Без него можно пользоваться оболочкой без веб-панелей. Тихий запуск при входе не скачивает установщики.
 
 | Вариант | Как запустить |
 | --- | --- |

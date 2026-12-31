@@ -158,8 +158,8 @@ public sealed class AppSwitcherController : IDisposable
         _overviewHotkey?.Dispose();
         _overviewHotkey = null;
 
-        _showTimer.Stop();
-        _guardTimer.Stop();
+        _showTimer.StopManaged();
+        _guardTimer.StopManaged();
         _showTimer.Tick -= OnShowTimerTick;
         _guardTimer.Tick -= OnGuardTimerTick;
 
@@ -362,7 +362,7 @@ public sealed class AppSwitcherController : IDisposable
             return;
         }
 
-        _guardTimer.Start();
+        _guardTimer.StartManaged();
         var delay = _settings.GetSettings().AltTabPanelDelayMs - (Environment.TickCount64 - started);
         if (delay <= 0)
         {
@@ -370,7 +370,7 @@ public sealed class AppSwitcherController : IDisposable
             return;
         }
         _showTimer.Interval = TimeSpan.FromMilliseconds(delay);
-        _showTimer.Start();
+        _showTimer.StartManaged();
     }
 
     private void RevealPanel()
@@ -444,7 +444,7 @@ public sealed class AppSwitcherController : IDisposable
             restoreMinimized || _settings.GetSettings().AltTabRestoreMinimized;
         var foreground = _sourceForeground;
         var version = _activationVersion;
-        _showTimer.Stop();
+        _showTimer.StopManaged();
         var origin = selected is not null && _panelRevealed && !_themes.ReduceMotion
             ? _window?.GetSelectionBounds(session.SelectedIndex, previewOnly: true) : null;
         var overview = _panelRevealed && _window is { } window
@@ -711,8 +711,8 @@ public sealed class AppSwitcherController : IDisposable
         var hadSession = _session is not null;
         var wasTaskView = _persistentOverview;
         var dismissPanels = selected is not null || desktopSwitched;
-        _showTimer.Stop();
-        _guardTimer.Stop();
+        _showTimer.StopManaged();
+        _guardTimer.StopManaged();
         _session = null;
         _closingWindows.Clear();
         _persistentOverview = false;
@@ -832,7 +832,7 @@ public sealed class AppSwitcherController : IDisposable
 
     private void OnShowTimerTick(DispatcherQueueTimer sender, object args)
     {
-        _showTimer.Stop();
+        _showTimer.StopManaged();
 
         if (_session is not null && !_panelRevealed)
         {
@@ -844,7 +844,7 @@ public sealed class AppSwitcherController : IDisposable
     {
         if (_session is null)
         {
-            _guardTimer.Stop();
+            _guardTimer.StopManaged();
             return;
         }
 
@@ -1096,7 +1096,7 @@ public sealed class AppSwitcherController : IDisposable
 
         _editingDesktop = true;
         if (_persistentOverview) TaskViewKeyboardWindowChanged?.Invoke(0);
-        _guardTimer.Stop();
+        _guardTimer.StopManaged();
         _interceptor.SetEnabled(false);
         try
         {
@@ -1127,7 +1127,7 @@ public sealed class AppSwitcherController : IDisposable
                         if (_persistentOverview)
                             TaskViewKeyboardWindowChanged?.Invoke(WinRT.Interop.WindowNative.GetWindowHandle(window));
                         else
-                            _guardTimer.Start();
+                            _guardTimer.StartManaged();
                     }
                     catch (Exception exception) when (exception is not OutOfMemoryException and not StackOverflowException)
                     {

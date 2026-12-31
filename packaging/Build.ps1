@@ -36,7 +36,7 @@ try {
         & $wix extension add WixToolset.UI.wixext/5.0.2
         Confirm-ExitCode
     }
-    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /codepage:65001 /win32icon:src\GlazeShell.App\Assets\app.ico "/out:$dist\GlazeLauncher.exe" /reference:System.Web.Extensions.dll /reference:System.Net.Http.dll packaging\Launcher.cs packaging\Updates.cs
+    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /codepage:65001 /win32icon:src\GlazeShell.App\Assets\app.ico "/out:$dist\GlazeLauncher.exe" /reference:System.Web.Extensions.dll /reference:System.Net.Http.dll packaging\Launcher.cs packaging\Updates.cs packaging\Dependencies.cs
     Confirm-ExitCode
     Copy-Item packaging\Guide.txt,LICENSE -Destination $dist -Force
     $license = (Get-Content LICENSE) -join '\par '

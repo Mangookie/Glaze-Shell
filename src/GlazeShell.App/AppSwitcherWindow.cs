@@ -246,8 +246,8 @@ internal sealed partial class AppSwitcherWindow : Window
         {
             _wallpaperLoadVersion++;
             _motion.Stop();
-            _pointerTimer.Stop();
-            _previewRetry.Stop();
+            _pointerTimer.StopManaged();
+            _previewRetry.StopManaged();
             _pointerTimer.Tick -= OnPointerTick;
             ClearDropFeedback();
             _dropEdgeCue.Dispose();
@@ -339,8 +339,8 @@ internal sealed partial class AppSwitcherWindow : Window
                 _ = root.Focus(FocusState.Programmatic);
             }
         }
-        _previewRetry.Start();
-        _pointerTimer.Start();
+        _previewRetry.StartManaged();
+        _pointerTimer.StartManaged();
         if (_appearAt != 0) _motion.Start();
         return true;
     }
@@ -764,8 +764,8 @@ internal sealed partial class AppSwitcherWindow : Window
         SetTileHover(null);
         SetDesktopHover(null);
         ClearDropFeedback();
-        _pointerTimer.Stop();
-        _previewRetry.Stop();
+        _pointerTimer.StopManaged();
+        _previewRetry.StopManaged();
         _actionPressed = null;
         _pressed = null;
         _taskDesktopZoomLoop?.Stop();
@@ -826,13 +826,13 @@ internal sealed partial class AppSwitcherWindow : Window
             OverlayWindow.SetNonActivating(_hwnd, true);
             if (Content is Grid root) root.IsTabStop = false;
         }
-        _previewRetry.Stop();
+        _previewRetry.StopManaged();
         _motion.Stop();
         _appearAt = _pageAt = 0;
         _desktopConfirmation?.TrySetResult(false);
         _cards.Opacity = 1;
         SavePlacements();
-        _pointerTimer.Stop();
+        _pointerTimer.StopManaged();
         _pressed = null;
         _actionPressed = null;
         _dragging = _resizing = false;
@@ -1451,7 +1451,7 @@ internal sealed partial class AppSwitcherWindow : Window
 
     public async Task EditDesktopAsync(VirtualDesktopSlot desktop, bool remove)
     {
-        _pointerTimer.Stop();
+        _pointerTimer.StopManaged();
         ((UIElement)Content).Opacity = 1;
         _overviewChrome.Opacity = 1;
         _desktopScroll.IsEnabled = false;
@@ -1515,7 +1515,7 @@ internal sealed partial class AppSwitcherWindow : Window
             if (_persistentOverview && _presenting)
             {
                 _leftDown = OverlayWindow.IsLeftButtonDown();
-                _pointerTimer.Start();
+                _pointerTimer.StartManaged();
                 if (Content is Grid root) _ = root.Focus(FocusState.Programmatic);
             }
             RefreshPreviewLayers();

@@ -33,6 +33,7 @@ public sealed partial class ExplorerWindow : Window
 
     /// <summary>Открытая карточка Quick Preview (B2); закрывается вместе с проводником.</summary>
     private PreviewWindow? _preview;
+    private readonly IDisposable _activity;
 
     public ExplorerWindow(
         IFileSystemBrowser browser,
@@ -53,6 +54,7 @@ public sealed partial class ExplorerWindow : Window
         ViewModel = new ExplorerViewModel(browser, settings, DispatcherQueue);
 
         InitializeComponent();
+        _activity = ShellActivity.Track(ViewModel.ResumeLoading, ViewModel.PauseLoading);
 
         Title = "Проводник Glaze Shell";
 
@@ -131,6 +133,7 @@ public sealed partial class ExplorerWindow : Window
         Activated -= OnActivated;
         Closed -= OnClosed;
         _settingsChanged.Dispose();
+        _activity.Dispose();
         ViewModel.StopLoading();
 
         // Карточка предпросмотра не должна пережить окно, из которого открыта.

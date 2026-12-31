@@ -30,6 +30,8 @@ public sealed class PreviewViewModel : INotifyPropertyChanged
     private string _statusText = string.Empty;
     private string _glyph = "\uE8A5";
     private ImageSource? _image;
+    private int _version;
+    internal void Suspend() => _version++;
     private bool _isBusy = true;
     private bool _showImage;
     private bool _showText;
@@ -122,7 +124,10 @@ public sealed class PreviewViewModel : INotifyPropertyChanged
     /// <summary>Читает предпросмотр и решает, как его показывать. Вызывается один раз при открытии.</summary>
     public async Task LoadAsync()
     {
+        if (!IsBusy) return;
+        var version = ++_version;
         var preview = await Task.Run(() => _reader.Read(_path)).ConfigureAwait(true);
+        if (version != _version) return;
 
         IsBusy = false;
 

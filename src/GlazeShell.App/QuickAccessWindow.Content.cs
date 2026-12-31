@@ -155,8 +155,7 @@ public sealed partial class QuickAccessWindow
 
     private void OnPanelKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key != VirtualKey.Escape) return;
-        e.Handled = true;
+        if (!PopupInteraction.Escape(e)) return;
         if (IsFullScreen) SetFullScreen(false);
         else if (_editSlot is not null) OnCancelShelfEdit(sender, e);
         else if (_previewOnly) SetPreviewOnly(false);

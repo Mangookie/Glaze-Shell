@@ -58,7 +58,30 @@ public sealed class ExplorerViewModel : INotifyPropertyChanged
     private readonly Dictionary<string, ImageSource> _iconCache = new(StringComparer.OrdinalIgnoreCase);
     private bool _closed;
     private int _iconGeneration;
-    public void StopLoading() { _closed = true; _iconGeneration++; }
+    private int _loadVersion;
+    private bool _paused = true;
+
+    internal void ResumeLoading()
+    {
+        if (_closed) return;
+        _paused = false;
+        if (IsBusy) _ = LoadAsync();
+        else LoadIcons();
+    }
+
+    internal void PauseLoading()
+    {
+        _paused = true;
+        _iconGeneration++;
+        _loadVersion++;
+    }
+
+    public void StopLoading()
+    {
+        _closed = true;
+        PauseLoading();
+        _iconCache.Clear();
+    }
     public void ReportOperation(string message) => StatusText = message;
     private readonly List<FileSystemEntry> _entries = [];
 
@@ -445,7 +468,10 @@ public sealed class ExplorerViewModel : INotifyPropertyChanged
 
     private async Task LoadAsync()
     {
+        if (_closed) return;
         IsBusy = true;
+        if (_paused) return;
+        var version = ++_loadVersion;
         var path = _currentPath;
 
         IReadOnlyList<FileSystemEntry> loaded;
@@ -462,10 +488,7 @@ public sealed class ExplorerViewModel : INotifyPropertyChanged
 
         // Пока каталог читался, пользователь мог уйти в другую папку: устаревший результат
         // не применяется, иначе список показал бы содержимое прежней папки.
-        if (!string.Equals(path, _currentPath, StringComparison.OrdinalIgnoreCase))
-        {
-            return;
-        }
+        if (version != _loadVersion || !string.Equals(path, _currentPath, StringComparison.OrdinalIgnoreCase)) return;
 
         _iconCache.Clear();
         _entries.Clear();
@@ -533,7 +556,7 @@ public sealed class ExplorerViewModel : INotifyPropertyChanged
     /// </summary>
     private void LoadIcons()
     {
-        if (_closed) return;
+        if (_closed || _paused) return;
         var generation = ++_iconGeneration;
         var queue = new Queue<ExplorerItemViewModel>(Items.Where(i => !i.HasIcon));
         for (var i = 0; i < 4; i++) _ = ConsumeAsync();

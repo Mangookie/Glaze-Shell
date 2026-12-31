@@ -248,7 +248,7 @@ public sealed partial class DockWindow : Window
         Closed += (_, _) =>
         {
             _closed = true;
-            _cursorWatch.Stop();
+            _cursorWatch.StopManaged();
             CloseGroupShelves();
             DisposeRecycleHint();
             StopRecycleMotion();
@@ -624,7 +624,7 @@ public sealed partial class DockWindow : Window
         if (!_cursorWatchRunning)
         {
             _cursorWatchRunning = true;
-            _cursorWatch.Start();
+            _cursorWatch.StartManaged();
         }
 
     }

@@ -118,7 +118,7 @@ internal sealed class LanguageToastWindow : Window
         Closed += (_, _) =>
         {
             _closed = true;
-            _timer.Stop();
+            _timer.StopManaged();
             _timer.Tick -= OnTick;
             backdrop?.Dispose();
         };
@@ -197,9 +197,9 @@ internal sealed class LanguageToastWindow : Window
         }
         _dismissing = false;
         _visible = true;
-        _timer.Stop();
+        _timer.StopManaged();
         OverlayWindow.ShowWithoutActivation(_hwnd);
-        _timer.Start();
+        _timer.StartManaged();
     }
 
     /// <summary>
@@ -230,7 +230,7 @@ internal sealed class LanguageToastWindow : Window
             return;
         }
 
-        _timer.Stop();
+        _timer.StopManaged();
         _dismissing = true;
         TopBarPopupMotion.Hide(_root, _themes.ReduceMotion, () =>
         {

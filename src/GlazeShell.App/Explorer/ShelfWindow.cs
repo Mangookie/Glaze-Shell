@@ -44,8 +44,8 @@ internal sealed partial class ShelfWindow : Window
         };
         expiry.SelectionChanged += (_, _) =>
         {
-            if (expiry.SelectedIndex > 0) cleanup.Start();
-            else cleanup.Stop();
+            if (expiry.SelectedIndex > 0) cleanup.StartManaged();
+            else cleanup.StopManaged();
         };
         header.Children.Add(expiry);
         root.Children.Add(header);
@@ -102,7 +102,7 @@ internal sealed partial class ShelfWindow : Window
         Content = root;
         Closed += (_, _) =>
         {
-            cleanup.Stop();
+            cleanup.StopManaged();
             _items.Clear();
             _current = null;
         };

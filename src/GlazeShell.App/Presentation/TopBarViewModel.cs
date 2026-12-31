@@ -294,8 +294,17 @@ public sealed class TopBarViewModel : INotifyPropertyChanged, IDisposable
         _volumeTimer = _dispatcher.CreateTimer();
         _volumeTimer.Interval = VolumeRefreshInterval;
         _volumeTimer.Tick += (_, _) => { if (!ShellActivity.Suspended) QuickSettings.RefreshVolume(); };
-        _activity = ShellActivity.Track(() => { _timer.Start(); _volumeTimer.Start(); },
-            () => { _timer.Stop(); _volumeTimer.Stop(); });
+        _activity = ShellActivity.Track(() =>
+        {
+            _timer.Start();
+            _volumeTimer.Start();
+            if (HasQuery && !_disposed) _searchTask = UpdateResultsAsync();
+        }, () =>
+        {
+            _timer.Stop();
+            _volumeTimer.Stop();
+            _searchGeneration++;
+        });
 
         RefreshClockAndStatus();
     }

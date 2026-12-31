@@ -62,14 +62,14 @@ public sealed partial class TopBarWindow
                 visualRoot.Changed += OnStripXamlRootChanged;
                 UpdateStripRasterEdge();
             }
-            _stripTimer?.Start();
+            _stripTimer?.StartManaged();
             _ = RefreshRunningAppsStripAsync();
         };
     }
 
     private void StopRunningAppsStrip()
     {
-        _stripTimer?.Stop();
+        _stripTimer?.StopManaged();
         if (_stripXamlRoot is { } visualRoot) visualRoot.Changed -= OnStripXamlRootChanged;
         _runningAppMenu?.Hide();
         _stripInk.UnregisterPropertyChangedCallback(SolidColorBrush.ColorProperty, _stripColorToken);

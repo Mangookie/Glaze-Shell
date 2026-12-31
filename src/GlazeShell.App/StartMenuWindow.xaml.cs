@@ -168,8 +168,8 @@ public sealed partial class StartMenuWindow : Window
             StopResetMotion();
             _dragResizeMotion.Stop();
             _pendingDragResize = null;
-            _outsideWatch.Stop();
-            _materialSettle.Stop();
+            _outsideWatch.StopManaged();
+            _materialSettle.StopManaged();
             _materialFade?.Stop();
             _settingsChanged.Dispose();
             _backdrop?.Dispose();
@@ -292,7 +292,7 @@ public sealed partial class StartMenuWindow : Window
         }
 
         SearchBox.Focus(FocusState.Programmatic);
-        _outsideWatch.Start();
+        _outsideWatch.StartManaged();
         QueueArrangedRegion();
 
         if (_themes.ReduceMotion)
@@ -667,7 +667,7 @@ public sealed partial class StartMenuWindow : Window
             AppWindow.Hide();
             MenuVisibilityChanged?.Invoke(this, false);
             _animation.Stop();
-            _outsideWatch.Stop();
+            _outsideWatch.StopManaged();
             return;
         }
 
@@ -731,7 +731,7 @@ public sealed partial class StartMenuWindow : Window
             _closing = false;
             AppWindow.Hide();
             MenuVisibilityChanged?.Invoke(this, false);
-            _outsideWatch.Stop();
+            _outsideWatch.StopManaged();
         }
     }
 
@@ -1024,7 +1024,7 @@ public sealed partial class StartMenuWindow : Window
             args.Handled = SearchBox.Focus(FocusState.Keyboard);
             SearchBox.SelectAll();
         }
-        else if (args.Key == VirtualKey.Escape && _powerDialog is null)
+        else if (PopupInteraction.Escape(args, _powerDialog is not null))
         {
             if (SearchBox.Text.Length > 0) SearchBox.Text = string.Empty;
             else HideMenu();
@@ -1209,8 +1209,8 @@ public sealed partial class StartMenuWindow : Window
     private void OnMaterialChanged() => _ = DispatcherQueue.TryEnqueue(() =>
     {
         if (_closed) return;
-        _materialSettle.Stop();
-        if (!_themes.ReduceMotion && IsShown) _materialSettle.Start();
+        _materialSettle.StopManaged();
+        if (!_themes.ReduceMotion && IsShown) _materialSettle.StartManaged();
         else UpdatePanelFill();
     });
 

@@ -60,7 +60,7 @@ public sealed partial class CalendarPlannerPane : UserControl
         _plannerMotion = new UiFrameLoop(DispatcherQueue, AdvancePlannerTransition);
         Unloaded += (_, _) =>
         {
-            _reminderTimer.Stop();
+            _reminderTimer.StopManaged();
             _plannerMotion.Stop();
         };
         CalendarContent.SizeChanged += (_, _) => PopupHeightChanged?.Invoke();
@@ -83,7 +83,7 @@ public sealed partial class CalendarPlannerPane : UserControl
         _open = visible;
         if (!visible)
         {
-            _reminderTimer.Stop();
+            _reminderTimer.StopManaged();
             _plannerMotion.Stop();
             return;
         }
@@ -94,7 +94,7 @@ public sealed partial class CalendarPlannerPane : UserControl
         _plannerExpanded = false;
         AutomationProperties.SetName(PlannerToggle, "Развернуть планировщик");
         FinishPlannerTransition(false);
-        _reminderTimer.Start();
+        _reminderTimer.StartManaged();
         _ = DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
         {
             if (_open && !_plannerExpanded)

@@ -31,7 +31,8 @@ internal sealed partial class Launcher : Form
         MaximizeBox = false;
         Controls.Add(new Label { Text = "Glaze Shell", AutoSize = true, Left = 25, Top = 19,
             Font = new Font("Segoe UI", 24, FontStyle.Bold) });
-        Controls.Add(new Label { Text = "Рабочий стол и панели для Windows", AutoSize = true, Left = 30, Top = 74 });
+        status.Text = "Рабочий стол и панели для Windows";
+        Controls.Add(status);
         Add("Запустить Glaze Shell", 116, "", true);
         Add("Безопасный запуск без панелей", 171, "--safe-mode", false);
         Add("Восстановить интерфейс Windows", 226, "--restore-ui", false);
@@ -97,7 +98,7 @@ internal sealed partial class Launcher : Form
             BackColor = primary ? Color.FromArgb(59, 85, 219) : Color.White,
             ForeColor = primary ? Color.White : ForeColor, FlatStyle = FlatStyle.Flat };
         button.FlatAppearance.BorderSize = 0;
-        button.Click += delegate { Run(Shell, args); };
+        button.Click += async delegate { await LaunchAsync(args); };
         Controls.Add(button);
     }
 

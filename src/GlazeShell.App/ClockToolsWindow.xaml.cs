@@ -39,7 +39,6 @@ public sealed partial class ClockToolsWindow : Window
     private GlazeShell.Core.Theming.GlassBackdrop? _backdropSample;
     private int _preparedWidth = 1;
     private int _preparedHeight = 1;
-    private readonly uint _ownProcessId = (uint)Environment.ProcessId;
     private long _shownAtTick;
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _dismissTimer;
     private PanelBackdrop? _backdrop;
@@ -95,8 +94,8 @@ public sealed partial class ClockToolsWindow : Window
         Closed += (_, _) =>
         {
             _closed = true;
-            _dismissTimer?.Stop();
-            _clock.Stop();
+            _dismissTimer?.StopManaged();
+            _clock.StopManaged();
             _banner?.Close();
             if (_notifications is { } notifications)
             {
@@ -156,7 +155,7 @@ public sealed partial class ClockToolsWindow : Window
         var version = _anchor.BeginClose();
         if (version is null && (!immediate || !_presented)) return;
 
-        _dismissTimer?.Stop();
+        _dismissTimer?.StopManaged();
         if (!_presented)
         {
             return;
@@ -171,7 +170,7 @@ public sealed partial class ClockToolsWindow : Window
             _presented = false;
             ReconcileClock();
             var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
-            var restoreFocus = restorePreviousFocus && !immediate && OverlayWindow.IsActiveWindow(hwnd) ? _returnFocus : 0;
+            var restoreFocus = PopupInteraction.ReturnTarget(hwnd, _returnFocus, restorePreviousFocus, immediate);
             _returnFocus = 0;
             AppWindow.MoveAndResize(new RectInt32(OffscreenX, OffscreenY, _preparedWidth, _preparedHeight));
             if (restoreFocus != 0) OverlayWindow.RestoreForegroundWindow(restoreFocus);
@@ -195,26 +194,11 @@ public sealed partial class ClockToolsWindow : Window
     {
         if (_closed || !_presented)
         {
-            _dismissTimer?.Stop();
+            _dismissTimer?.StopManaged();
             return;
         }
-        if (Environment.TickCount64 - _shownAtTick <= 800)
-        {
-            return;
-        }
-        if (OverlayWindow.IsLeftButtonDown() || OverlayWindow.IsRightButtonDown()) return;
-
-        if (!OverlayWindow.TryGetForegroundWindow(out var hwnd, out var processId))
-        {
-            return;
-        }
-
-        var panelHwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
-        if (hwnd == panelHwnd || processId == _ownProcessId)
-        {
-            return;
-        }
-        ClosePanel();
+        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
+        if (PopupInteraction.LostFocus(hwnd, _shownAtTick)) ClosePanel(restorePreviousFocus: false);
     }
     public async Task ShowNearIconAsync(int iconX, int popupTop, int screenLeft, int screenWidth, double scale)
     {
@@ -251,7 +235,7 @@ public sealed partial class ClockToolsWindow : Window
         _shownAtTick = Environment.TickCount64;
         Activate();
         OverlayWindow.ActivateForInput(hwnd);
-        _dismissTimer?.Start();
+        _dismissTimer?.StartManaged();
         ApplyBackdropPalette();
 
         TickClock();
@@ -272,8 +256,7 @@ public sealed partial class ClockToolsWindow : Window
 
     private void OnRootKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key != VirtualKey.Escape) return;
-        e.Handled = true;
+        if (!PopupInteraction.Escape(e)) return;
         ClosePanel();
     }
 
@@ -343,14 +326,14 @@ public sealed partial class ClockToolsWindow : Window
         }
         if (!shouldRun)
         {
-            _clock.Stop();
+            _clock.StopManaged();
             return;
         }
 
         if (_clock.IsRunning && _clock.Interval == interval) return;
-        _clock.Stop();
+        _clock.StopManaged();
         _clock.Interval = interval;
-        _clock.Start();
+        _clock.StartManaged(essential: _state.TimerEnd is not null || _state.Alarms.Length > 0);
     }
 
     private void TickClock()

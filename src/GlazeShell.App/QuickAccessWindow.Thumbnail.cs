@@ -20,7 +20,7 @@ public sealed partial class QuickAccessWindow
             _livePreview = null;
             SnapshotImage.Source = null;
             PreviewStatus.Text = saved.Identity.Exists ? "Это окно защищено от захвата." : "Окно закрыто.";
-            _previewTimer?.Stop();
+            _previewTimer?.StopManaged();
             PreviewWindowChoices.Children.Clear();
             PreviewWindowChoices.Children.Add(ShelfButton("Обновить окна", () => _ = ActivateShelfSelectionAsync()));
             return;

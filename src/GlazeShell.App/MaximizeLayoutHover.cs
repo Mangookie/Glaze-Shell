@@ -31,7 +31,7 @@ internal sealed class MaximizeLayoutHover : IDisposable
         _timer = queue.CreateTimer();
         _timer.Interval = TimeSpan.FromMilliseconds(90);
         _timer.Tick += (_, _) => Tick();
-        _timer.Start();
+        _timer.StartManaged();
     }
 
     private void Tick()
@@ -153,7 +153,7 @@ internal sealed class MaximizeLayoutHover : IDisposable
 
     public void Dispose()
     {
-        _timer.Stop();
+        _timer.StopManaged();
         Hide();
         _popup?.Close();
     }

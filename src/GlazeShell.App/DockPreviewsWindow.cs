@@ -58,6 +58,10 @@ internal sealed class DockPreviewsWindow : Window
         _snapshots = snapshots;
         _frame.Child = _surface;
         Content = _frame;
+        _frame.KeyDown += (_, args) =>
+        {
+            if (PopupInteraction.Escape(args, !_opened || _closing)) ClosePreviews();
+        };
         AppWindow.IsShownInSwitchers = false;
         if (AppWindow.Presenter is OverlappedPresenter presenter)
         {
@@ -72,7 +76,7 @@ internal sealed class DockPreviewsWindow : Window
         _refresh = DispatcherQueue.CreateTimer();
         _refresh.Interval = TimeSpan.FromMilliseconds(SourceRefreshMilliseconds);
         _refresh.Tick += (_, _) => { if (_opened && !ShellActivity.Suspended) ApplyFrame(); };
-        Closed += (_, _) => { _motion.Stop(); _refresh.Stop(); ClearCards(); };
+        Closed += (_, _) => { _motion.Stop(); _refresh.StopManaged(); ClearCards(); };
     }
 
     internal event Action? SelectionPressed;
@@ -277,7 +281,7 @@ internal sealed class DockPreviewsWindow : Window
             _ = OverlayWindow.ApplyRoundedRegion(_handle, new PixelRegion(new PixelRect(0, 0, width, height), Pixels(15)), true);
         OverlayWindow.ShowWithoutActivation(_handle);
         OverlayWindow.RaiseTopMost(_handle);
-        _refresh.Start();
+        _refresh.StartManaged();
         if (!_themes.ReduceMotion) _motion.Start();
         return true;
     }
@@ -412,7 +416,7 @@ internal sealed class DockPreviewsWindow : Window
         {
             _opened = _closing = false;
             _motion.Stop();
-            _refresh.Stop();
+            _refresh.StopManaged();
             OverlayWindow.HideWithoutActivation(_handle);
             ClearCards();
             _surface.Children.Clear();

@@ -34,12 +34,12 @@ internal sealed partial class AlertBanner : Window
         _timer = DispatcherQueue.CreateTimer();
         _timer.IsRepeating = false;
         _timer.Tick += (_, _) => Dismiss();
-        Closed += (_, _) => _timer.Stop();
+        Closed += (_, _) => _timer.StopManaged();
     }
 
     internal void Present(string title)
     {
-        _timer.Stop();
+        _timer.StopManaged();
         Summary.Text = title;
         _themes.ApplyFromSettings(Root);
         var area = DisplayArea.Primary.WorkArea;
@@ -51,12 +51,12 @@ internal sealed partial class AlertBanner : Window
         OverlayWindow.ShowWithoutActivation(_handle);
         TopBarPopupMotion.Show(Root, _themes.ReduceMotion, slide: false);
         _timer.Interval = NotificationPreferences.Duration;
-        if (!_hovered) _timer.Start();
+        if (!_hovered) _timer.StartManaged();
     }
 
     internal void Dismiss()
     {
-        _timer.Stop();
+        _timer.StopManaged();
         _hovered = false;
         AppWindow.Hide();
     }
@@ -64,13 +64,13 @@ internal sealed partial class AlertBanner : Window
     private void OnEnter(object sender, PointerRoutedEventArgs args)
     {
         _hovered = true;
-        _timer.Stop();
+        _timer.StopManaged();
     }
 
     private void OnExit(object sender, PointerRoutedEventArgs args)
     {
         _hovered = false;
-        _timer.Start();
+        _timer.StartManaged();
     }
 
     private void OnDismiss(object sender, RoutedEventArgs args) => Dismiss();

@@ -422,7 +422,7 @@ public sealed class DesktopLayerViewModel
         }
 
         _disposed = true;
-        _fileRefresh.Stop();
+        _fileRefresh.StopManaged();
         foreach (var watcher in _fileWatchers)
         {
             watcher.Dispose();
@@ -466,8 +466,8 @@ public sealed class DesktopLayerViewModel
             Interlocked.Exchange(ref _fileRefreshQueued, 0);
             if (!_disposed)
             {
-                _fileRefresh.Stop();
-                _fileRefresh.Start();
+                _fileRefresh.StopManaged();
+                _fileRefresh.StartManaged();
             }
         }))
         {

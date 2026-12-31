@@ -762,7 +762,7 @@ public partial class App : Application
                 _gestureHotkey = null;
                 _desktopGestureHotkey?.Dispose();
                 _desktopGestureHotkey = null;
-                _searchDismissTimer?.Stop();
+                _searchDismissTimer?.StopManaged();
                 _startMenu?.Close();
                 _startMenu = null;
                 _lastStartGesture = null;
@@ -855,7 +855,7 @@ public partial class App : Application
             {
                 _gestureSuppressor?.Dispose();
                 _gestureSuppressor = null;
-                _searchDismissTimer?.Stop();
+                _searchDismissTimer?.StopManaged();
                 _searchDismissTimer = null;
                 return;
             }
@@ -1626,7 +1626,7 @@ public partial class App : Application
         {
             return;
         }
-        _searchDismissTimer?.Stop();
+        _searchDismissTimer?.StopManaged();
         _searchDismissTimer = _window?.DispatcherQueue.CreateTimer();
         if (_searchDismissTimer is not { } timer)
         {
@@ -1644,10 +1644,10 @@ public partial class App : Application
             }
             if (++attempts >= SystemSearchDismissAttempts)
             {
-                timer.Stop();
+                timer.StopManaged();
             }
         };
-        timer.Start();
+        timer.StartManaged();
     }
 
     private void ToggleStartMenuFromGesture(bool fromSystemSearch = false)
@@ -2031,7 +2031,7 @@ public partial class App : Application
 
         TryShutdownStep("system menu dismissal", () =>
         {
-            _searchDismissTimer?.Stop();
+            _searchDismissTimer?.StopManaged();
             _searchDismissTimer = null;
         });
 
@@ -2109,6 +2109,7 @@ public partial class App : Application
             layoutWriter.Dispose();
         });
 
+        TryShutdownStep("module activity", ShellActivity.Shutdown);
         TryShutdownStep("event sources", eventSources.Dispose);
         TryShutdownStep("single-instance lease", () =>
         {

@@ -149,13 +149,13 @@ public sealed partial class QuickAccessWindow
 
     private void StartWindowPreview(int number)
     {
-        _previewTimer?.Stop();
+        _previewTimer?.StopManaged();
         _livePreview?.Dispose();
         _livePreview = null;
         PreviewStatus.Text = "Загружаю миниатюру…";
         _nextSnapshot = 0;
         _previewTimer ??= MakePreviewTimer();
-        _previewTimer.Start();
+        _previewTimer.StartManaged();
         _ = RefreshWindowPreviewAsync(number);
         _ = RefreshWindowAudioAsync();
     }
@@ -167,7 +167,7 @@ public sealed partial class QuickAccessWindow
         timer.Tick += (_, _) =>
         {
             if (CurrentSlot is { Entry.IsWebsite: false } slot) _ = RefreshWindowPreviewAsync(slot.Number);
-            else timer.Stop();
+            else timer.StopManaged();
         };
         return timer;
     }
@@ -176,7 +176,7 @@ public sealed partial class QuickAccessWindow
     {
         _previewVersion++;
         InvalidateShelfAudio();
-        _previewTimer?.Stop();
+        _previewTimer?.StopManaged();
         _webPreview?.Hide();
         if (!keepTemporary && _webPreview is { IsTemporary: true } temporary)
         {

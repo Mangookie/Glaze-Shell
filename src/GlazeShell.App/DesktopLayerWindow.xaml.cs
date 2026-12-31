@@ -108,8 +108,8 @@ public sealed partial class DesktopLayerWindow : Window
             StopWidgets();
             _contextFlyout?.Hide();
             _desktopDialog?.Hide();
-            _gridMouseWatch.Stop();
-            _placementRetry.Stop();
+            _gridMouseWatch.StopManaged();
+            _placementRetry.StopManaged();
             Root.ReleasePointerCaptures();
             _displayChanged.Dispose();
             _foregroundChanged.Dispose();
@@ -352,7 +352,7 @@ public sealed partial class DesktopLayerWindow : Window
         placed &= OverlayWindow.IsPresentedWindow(_hwnd);
         if (placed)
         {
-            _placementRetry.Stop();
+            _placementRetry.StopManaged();
             _hidExplorerIcons |= WindowsUiRestorer.HideDesktopIcons();
         }
         else
@@ -360,7 +360,7 @@ public sealed partial class DesktopLayerWindow : Window
             if (AppWindow.IsVisible) AppWindow.Hide();
             OverlayWindow.HideWithoutActivation(_hwnd);
             if (_hidExplorerIcons) ShowExplorerIcons();
-            if (!_placementRetry.IsRunning) _placementRetry.Start();
+            if (!_placementRetry.IsRunning) _placementRetry.StartManaged();
         }
         if (_desktopLayerPlaced != placed)
         {

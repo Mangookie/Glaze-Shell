@@ -10,6 +10,7 @@ internal sealed class UiFrameLoop
     private readonly DispatcherQueueTimer _fallback;
     private readonly int _minimumFrameIntervalMs;
     private long _lastFrame;
+    private IDisposable? _activity;
 
     internal UiFrameLoop(DispatcherQueue dispatcher, Action update, int fallbackIntervalMs = 32, int minimumFrameIntervalMs = 3)
     {
@@ -29,6 +30,11 @@ internal sealed class UiFrameLoop
     {
         if (IsRunning) return;
         IsRunning = true;
+        _activity = ShellActivity.Track(Resume, Suspend);
+    }
+
+    private void Resume()
+    {
         _lastFrame = Stopwatch.GetTimestamp();
         CompositionTarget.Rendering += OnRendering;
         _fallback.Start();
@@ -38,6 +44,12 @@ internal sealed class UiFrameLoop
     {
         if (!IsRunning) return;
         IsRunning = false;
+        _activity?.Dispose();
+        _activity = null;
+    }
+
+    private void Suspend()
+    {
         _fallback.Stop();
         CompositionTarget.Rendering -= OnRendering;
     }

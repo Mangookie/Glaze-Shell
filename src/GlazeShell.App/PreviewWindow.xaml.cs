@@ -21,6 +21,7 @@ namespace GlazeShell.App;
 /// </remarks>
 public sealed partial class PreviewWindow : Window
 {
+    private readonly IDisposable _activity;
     private const int DefaultWidth = 820;
     private const int DefaultHeight = 620;
 
@@ -44,14 +45,14 @@ public sealed partial class PreviewWindow : Window
         Root.KeyDown += OnRootKeyDown;
         Closed += OnClosed;
 
-        _ = ViewModel.LoadAsync();
+        _activity = ShellActivity.Track(() => _ = ViewModel.LoadAsync(), ViewModel.Suspend);
     }
 
     public PreviewViewModel ViewModel { get; }
 
     private void OnRootKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key is VirtualKey.Escape or VirtualKey.Space)
+        if (!e.Handled && (PopupInteraction.Escape(e) || e.Key == VirtualKey.Space))
         {
             e.Handled = true;
             Close();
@@ -88,6 +89,7 @@ public sealed partial class PreviewWindow : Window
     private void OnClosed(object sender, WindowEventArgs args)
     {
         Root.KeyDown -= OnRootKeyDown;
+        _activity.Dispose();
         Closed -= OnClosed;
     }
 }

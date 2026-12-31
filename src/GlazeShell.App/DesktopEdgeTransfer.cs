@@ -93,7 +93,7 @@ internal sealed class DesktopEdgeTransfer : IDisposable
             _desktops = _edgeTransferEnabled() ? VirtualDesktopStrip.Read() : [];
             _window = hwnd;
             if (_desktops.Count > 0 || _snapLayoutsEnabled()) SuspendWindowArrangement();
-            _timer.Start();
+            _timer.StartManaged();
             return;
         }
 
@@ -371,7 +371,7 @@ internal sealed class DesktopEdgeTransfer : IDisposable
 
     private void Reset()
     {
-        _timer.Stop();
+        _timer.StopManaged();
         _window = 0;
         _target = null;
         _direction = 0;
