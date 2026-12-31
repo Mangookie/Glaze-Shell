@@ -57,6 +57,12 @@ public sealed partial class DesktopLayerWindow
     {
         _widgetTimer.Stop();
         if (_closed || _tiles.Count == 0) return;
+        if (ShellActivity.Suspended)
+        {
+            _widgetTimer.Interval = TimeSpan.FromSeconds(2);
+            _widgetTimer.Start();
+            return;
+        }
         var now = DateTime.UtcNow;
         var delay = TimeSpan.MaxValue;
         PixelRect? cover = OverlayWindow.TryGetForegroundWindow(out var hwnd, out var pid) &&

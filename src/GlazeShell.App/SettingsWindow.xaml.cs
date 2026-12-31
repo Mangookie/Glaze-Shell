@@ -17,6 +17,49 @@ namespace GlazeShell.App;
 /// </summary>
 public sealed partial class SettingsWindow : Window
 {
+    private bool CheckKeys(Core.Models.UserSettings current, Core.Models.UserSettings next)
+    {
+        if (current.SearchKey != next.SearchKey && next.SearchKey != "Off")
+        {
+            using var search = App.RegisterSearchKey(next.SearchKey);
+            if (search is null || next.Keys.Bindings().Contains(next.SearchKey, StringComparer.OrdinalIgnoreCase)) return Reject(next.SearchKey);
+        }
+        if (next.RecoveryHotkeyEnabled && (!current.RecoveryHotkeyEnabled || current.RecoveryHotkeyId != next.RecoveryHotkeyId))
+        {
+            var key = Core.Recovery.RecoveryHotkey.ParseOrDefault(next.RecoveryHotkeyId);
+            using var recovery = global::GlazeShell.Windows.Shell.GlobalHotkey.TryRegister(App.ToGlobalModifiers(key.Modifiers), key.VirtualKey);
+            if (recovery is null) return Reject(next.RecoveryHotkeyId);
+        }
+        return true;
+
+        bool Reject(string key)
+        {
+            DispatcherQueue.TryEnqueue(async () =>
+            {
+                if (Root.XamlRoot is null) return;
+                ViewModel.RestoreSelections();
+                try
+                {
+                    await new Microsoft.UI.Xaml.Controls.ContentDialog { XamlRoot = Root.XamlRoot,
+                        Title = "Сочетание недоступно", Content = $"Не удалось назначить {key}. Прежнее сочетание сохранено.",
+                        CloseButtonText = "Понятно" }.ShowAsync();
+                }
+                catch (System.Runtime.InteropServices.COMException) { return; }
+            });
+            return false;
+        }
+    }
+
+    private async void OnKeys(object sender, RoutedEventArgs args)
+    {
+        if (Application.Current is App { Workspaces: { } spaces }) await spaces.ShowKeysAsync(Root.XamlRoot);
+    }
+
+    private async void OnAutomation(object sender, RoutedEventArgs args)
+    {
+        if (Application.Current is App { Workspaces: { } spaces }) await spaces.ShowRulesAsync(Root.XamlRoot);
+    }
+
     private async void OnSpaces(object sender, RoutedEventArgs args)
     {
         if (Application.Current is App { Workspaces: { } spaces }) await spaces.ShowAsync(Root.XamlRoot);
@@ -41,7 +84,7 @@ public sealed partial class SettingsWindow : Window
         _themes = themes ?? throw new ArgumentNullException(nameof(themes));
         _groupSettings = settings;
         _appCatalog = appCatalog;
-        ViewModel = new SettingsViewModel(settings, events);
+        ViewModel = new SettingsViewModel(settings, events) { CanApply = CheckKeys };
 
         InitializeComponent();
         SettingsPageBody.RenderTransform = _pageOffset;

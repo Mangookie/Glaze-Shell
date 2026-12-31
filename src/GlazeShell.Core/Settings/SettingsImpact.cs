@@ -29,7 +29,7 @@ public static class SettingsImpacts
         if (materialChanged) result |= SettingsImpact.Palette;
         if (materialChanged || before.TopBarTransparency != after.TopBarTransparency || before.TopBarMatte != after.TopBarMatte)
             result |= SettingsImpact.TopBarMaterial;
-        if (materialChanged || before.DockTransparency != after.DockTransparency || before.DockMatte != after.DockMatte)
+        if (materialChanged || before.DockTransparency != after.DockTransparency || before.DockMatte != after.DockMatte || before.Finish != after.Finish)
             result |= SettingsImpact.DockMaterial;
         if (materialChanged || before.StartMenuTransparency != after.StartMenuTransparency || before.StartMenuMatte != after.StartMenuMatte)
             result |= SettingsImpact.StartMaterial;

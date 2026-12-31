@@ -12,11 +12,19 @@ public static class WorkspaceWindows
     [DllImport("shell32.dll", ExactSpelling = true)]
     private static extern int SHQueryUserNotificationState(out int state);
 
-    public static (bool Idle, bool Busy, bool Unavailable) Activity()
+    [DllImport("user32.dll", ExactSpelling = true)]
+    private static extern nint OpenInputDesktop(uint flags, bool inherit, uint access);
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    private static extern bool CloseDesktop(nint desktop);
+
+    public static (bool Idle, bool Busy, bool Unavailable, bool Presenting) Activity()
     {
         var idle = User32.ReadLastInputStamp() is { } stamp && unchecked((uint)Environment.TickCount - stamp) > 30000;
         _ = SHQueryUserNotificationState(out var state);
-        return (idle, state is 3 or 4 or 7, state == 1);
+        var input = OpenInputDesktop(0, false, 1);
+        if (input != 0) _ = CloseDesktop(input);
+        return (idle, state is 3 or 4 or 7, state == 1 || input == 0, state == 4);
     }
 
     private static IEnumerable<(WindowInfo Window, nint Handle, MonitorInfo Display, PixelRect Rect)> Candidates()

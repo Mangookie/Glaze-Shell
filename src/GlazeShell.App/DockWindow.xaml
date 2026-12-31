@@ -46,6 +46,15 @@
                 x:Name="DockTint"
                 Background="Transparent"
                 CornerRadius="22,22,0,0" />
+            <Border x:Name="DockEdge">
+                <Border.BorderBrush>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop x:Name="DockGlint" Color="Transparent" Offset="0"/>
+                        <GradientStop Color="Transparent" Offset="0.5"/>
+                        <GradientStop Color="#44000000" Offset="1"/>
+                    </LinearGradientBrush>
+                </Border.BorderBrush>
+            </Border>
         </Grid>
 
         <ScrollViewer

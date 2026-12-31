@@ -197,6 +197,14 @@ public sealed class SettingRowViewModel : INotifyPropertyChanged, IDisposable
         finally { _suppress = false; }
     }
 
+    internal void RestoreSelection()
+    {
+        if (_definition.Kind is not (SettingKind.Choice or SettingKind.Toggle)) return;
+        _suppress = true;
+        try { NotifyValue(); }
+        finally { _suppress = false; }
+    }
+
     internal void CancelPendingRange() => _pendingRangeValue = null;
 
     private void NotifyValue()
@@ -310,6 +318,12 @@ public sealed class SettingsPageItemViewModel
 /// </summary>
 public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
 {
+    internal Func<Core.Models.UserSettings, Core.Models.UserSettings, bool>? CanApply { get; set; }
+    internal void RestoreSelections()
+    {
+        foreach (var row in _allRows) row.RestoreSelection();
+    }
+
     private readonly ISettingsManager _settings;
     private readonly IDisposable _settingsChanged;
     private readonly List<SettingRowViewModel> _allRows = [];
@@ -444,6 +458,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged, IDisposable
             return false;
         }
 
+        if (CanApply?.Invoke(current, updated) == false) return false;
         _settings.SetSettings(updated);
         return true;
     }

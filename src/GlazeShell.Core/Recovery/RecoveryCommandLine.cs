@@ -6,6 +6,7 @@ namespace GlazeShell.Core.Recovery;
 public sealed record RecoveryCommandLineOptions
 {
     /// <summary>Запрошен безопасный режим: <c>--safe-mode</c>.</summary>
+    public bool Login { get; init; }
     public bool SafeMode { get; init; }
 
     /// <summary>Запрошено восстановление интерфейса Windows: <c>--restore-ui</c>.</summary>
@@ -50,6 +51,7 @@ public static class RecoveryCommandLine
     /// </summary>
     public static RecoveryCommandLineOptions Parse(IReadOnlyList<string>? arguments)
     {
+        var login = false;
         var safeMode = false;
         var restore = false;
         var help = false;
@@ -67,6 +69,12 @@ public static class RecoveryCommandLine
 
             if (string.IsNullOrWhiteSpace(argument))
             {
+                continue;
+            }
+
+            if (Matches(argument, "--login"))
+            {
+                login = true;
                 continue;
             }
 
@@ -99,6 +107,7 @@ public static class RecoveryCommandLine
 
         return new RecoveryCommandLineOptions
         {
+            Login = login,
             SafeMode = safeMode,
             RestoreUserInterface = restore,
             Help = help,
@@ -111,6 +120,7 @@ public static class RecoveryCommandLine
     /// Текст справки по ключам восстановления.
     /// </summary>
     public static string HelpText =>
+        "--login — тихий запуск при входе в Windows. " +
         $"{SafeModeArgument} — запустить оболочку в безопасном режиме без хуков и оверлеев. " +
         $"{RestoreArgument} — вернуть системную панель задач и иконки рабочего стола и выйти. " +
         $"{WatchdogArgument} <pid> — работать сторожем за указанным процессом.";

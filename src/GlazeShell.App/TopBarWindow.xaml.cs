@@ -165,6 +165,27 @@ public sealed partial class TopBarWindow : Window
         ViewModel.DeviceRowLimit = settings.GetSettings().TopBarDeviceRowLimit;
 
         InitializeComponent();
+        Root.KeyDown += (_, args) =>
+        {
+            if (args.Handled || args.Key != VirtualKey.Escape) return;
+            foreach (var panel in _popupOrder.ToArray())
+            {
+                if (ReferenceEquals(panel, QuickSettingsPanel) && ViewModel.QuickSettings.IsOpen) ViewModel.CloseQuickSettings();
+                else if (ReferenceEquals(panel, CalendarPanel) && ViewModel.Calendar.IsOpen) ViewModel.CloseCalendar();
+                else if (ReferenceEquals(panel, ResultsPanel) && ViewModel.HasQuery) ViewModel.ClearSearch();
+                else if (ReferenceEquals(panel, _networkPanel) && _networkPanel is { IsOpenOrOpening: true }) _networkPanel.ClosePanel(restorePreviousFocus: true);
+                else if (ReferenceEquals(panel, _bluetoothPanel) && _bluetoothPanel is { IsOpenOrOpening: true }) _bluetoothPanel.ClosePanel(restorePreviousFocus: true);
+                else if (ReferenceEquals(panel, _audioMixer) && _audioMixer.IsOpenOrOpening) _audioMixer.ClosePanel(restorePreviousFocus: true);
+                else if (ReferenceEquals(panel, _clockTools) && _clockTools.IsOpenOrOpening) _clockTools.ClosePanel(restorePreviousFocus: true);
+                else if (ReferenceEquals(panel, _quickAccess) && _quickAccess.IsOpenOrOpening && _quickAccess.CanDismissFromOutside) _quickAccess.ClosePanel(restorePreviousFocus: true);
+                else if (ReferenceEquals(panel, _runningAppsPanel) && _runningAppsPanel is { IsOpenOrOpening: true }) _runningAppsPanel.ClosePanel(restorePreviousFocus: true);
+                else continue;
+                args.Handled = true;
+                RestoreInput();
+                QueueOverlayBoundsUpdate();
+                break;
+            }
+        };
         InitializeUtilityPanels(applications, launcher, windows, calendarDataDirectory);
         PlannerPane.Configure(calendarDataDirectory);
         PlannerPane.PrefersReducedMotion = () => _themes.ReduceMotion;
@@ -335,6 +356,14 @@ public sealed partial class TopBarWindow : Window
         (_reveal > 0.5 || DateTimeOffset.UtcNow < _collapseAt);
 
     private bool _suppressed;
+    private bool _ruleHidden;
+
+    internal void SetRuleHidden(bool hidden)
+    {
+        if (_ruleHidden == hidden) return;
+        _ruleHidden = hidden;
+        SetSuppressed(hidden);
+    }
     private bool _overviewVisible;
     private bool _taskViewBarVisible;
     private nint _movingWindow;
@@ -590,6 +619,7 @@ public sealed partial class TopBarWindow : Window
 
     internal void ShowDesktopChanged(Guid id, string name)
     {
+        if (ShellActivity.Quiet) return;
         if (_closed || _taskViewBarVisible || _overviewVisible || _monitorTarget.Target is not { } monitor)
         {
             return;
@@ -1188,7 +1218,7 @@ public sealed partial class TopBarWindow : Window
             var culture = GlazeShell.Windows.SystemStatus.KeyboardLayoutProvider.GetForegroundCulture();
             if (culture is not null && culture.LCID != _lastLanguageId)
             {
-                var showToast = _lastLanguageId.HasValue;
+                var showToast = !ShellActivity.Quiet && _lastLanguageId.HasValue;
                 _lastLanguageId = culture.LCID;
                 var code = culture.TwoLetterISOLanguageName.ToUpperInvariant();
                 ViewModel.KeyboardLanguage = code;
@@ -1204,7 +1234,7 @@ public sealed partial class TopBarWindow : Window
         ObserveBarUnderlay();
         var bounds = new PixelRect(_screenLeft, _screenTop, _screenWidth, (int)Math.Round(BarHeight * _scale));
         var foreground = _foregroundHwnd;
-        _autoHide = (!_desktopForeground || _movingWindow != 0) && ((_ownForeground && _hideInOwnProcess) ||
+        _autoHide = _ruleHidden || (!_desktopForeground || _movingWindow != 0) && ((_ownForeground && _hideInOwnProcess) ||
             (_foreignForeground && (_foregroundHwnd == 0 || ShellForeground.IsTaskSwitchUi(_foregroundHwnd))) ||
             PanelOcclusion.IntersectsWindow(bounds, _movingWindow, _movingBounds));
         var cursorAtEdge = CursorAtTopEdge();
@@ -1501,7 +1531,7 @@ public sealed partial class TopBarWindow : Window
 
     private void UpdateDeviceHover(int x, int y)
     {
-        if (!ViewModel.HasDevices || _monitorTarget.Target is not { } monitor)
+        if (ShellActivity.Quiet || !ViewModel.HasDevices || _monitorTarget.Target is not { } monitor)
         {
             return;
         }
@@ -1933,6 +1963,7 @@ public sealed partial class TopBarWindow : Window
 
     private void ShowVolumeToast()
     {
+        if (ShellActivity.Quiet) return;
         if (_audioMixer.IsOpenOrOpening) return;
         if (_closed || _monitorTarget.Target is not { } monitor)
         {

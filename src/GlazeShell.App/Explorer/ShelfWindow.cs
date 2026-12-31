@@ -10,9 +10,11 @@ namespace GlazeShell.App;
 
 internal sealed partial class ShelfWindow : Window
 {
-    private sealed record Entry(string Label, IStorageItem? File = null, RandomAccessStreamReference? Image = null)
+    private sealed record Entry(string Label, IStorageItem? File = null, RandomAccessStreamReference? Image = null, bool Pinned = false)
     {
-        public override string ToString() => Label;
+        public Guid Id { get; } = Guid.NewGuid();
+        public long Added { get; init; } = Environment.TickCount64;
+        public override string ToString() => (Pinned ? "★  " : "") + Label;
     }
 
     private static ShelfWindow? _current;
@@ -28,7 +30,25 @@ internal sealed partial class ShelfWindow : Window
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition());
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.Children.Add(_message);
+        var header = new StackPanel { Spacing = 8 };
+        header.Children.Add(_message);
+        var expiry = new ComboBox { Header = "Очистка незакреплённых", ItemsSource = new List<string>
+            { "При закрытии", "Через 5 минут", "Через 30 минут", "Через час" }, SelectedIndex = 0 };
+        var cleanup = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
+        cleanup.Tick += (_, _) =>
+        {
+            var minutes = expiry.SelectedIndex switch { 1 => 5, 2 => 30, 3 => 60, _ => 0 };
+            if (minutes == 0) return;
+            foreach (var item in _items.Where(i => !i.Pinned && Environment.TickCount64 - i.Added >= minutes * 60000L).ToArray())
+                _items.Remove(item);
+        };
+        expiry.SelectionChanged += (_, _) =>
+        {
+            if (expiry.SelectedIndex > 0) cleanup.Start();
+            else cleanup.Stop();
+        };
+        header.Children.Add(expiry);
+        root.Children.Add(header);
         Grid.SetRow(_list, 1);
         _list.ItemsSource = _items;
         _list.DragItemsStarting += (_, e) =>
@@ -63,7 +83,15 @@ internal sealed partial class ShelfWindow : Window
         {
             foreach (var item in _list.SelectedItems.Cast<Entry>().ToArray()) _items.Remove(item);
         });
-        Action("Очистить", (_, _) => _items.Clear());
+        Action("★ Закрепить / снять", (_, _) =>
+        {
+            foreach (var item in _list.SelectedItems.Cast<Entry>().ToArray())
+                _items[_items.IndexOf(item)] = item with { Pinned = !item.Pinned, Added = Environment.TickCount64 };
+        });
+        Action("Очистить", (_, _) =>
+        {
+            foreach (var item in _items.Where(i => !i.Pinned).ToArray()) _items.Remove(item);
+        });
         root.DragOver += (_, e) => e.AcceptedOperation = DataPackageOperation.Copy;
         root.Drop += async (_, e) =>
         {
@@ -72,8 +100,13 @@ internal sealed partial class ShelfWindow : Window
             finally { deferral.Complete(); }
         };
         Content = root;
-        Closed += (_, _) => _current = null;
-        AuroraWindowPlacement.Center(this, 530, 380);
+        Closed += (_, _) =>
+        {
+            cleanup.Stop();
+            _items.Clear();
+            _current = null;
+        };
+        AuroraWindowPlacement.Center(this, 720, 460);
     }
 
     internal static void CloseShelf() => _current?.Close();
@@ -126,5 +159,7 @@ internal sealed partial class ShelfWindow : Window
         var lines = items.Where(item => item.File == null && item.Image == null).Select(item => item.Label);
         var text = string.Join(Environment.NewLine, lines);
         if (text.Length > 0) data.SetText(text);
+        if (items.Count == 1 && Uri.TryCreate(text, UriKind.Absolute, out var link) && link.Scheme is "http" or "https")
+            data.SetWebLink(link);
     }
 }

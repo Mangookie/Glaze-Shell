@@ -74,7 +74,7 @@ public static class UserSettingsEditor
         bool? topBarMatte = null, bool? dockMatte = null, bool? startMenuMatte = null, bool? dockGroupsEdgeOverWindows = null,
         bool? glazeTaskManagerEnabled = null, int? taskManagerWidth = null, int? taskManagerHeight = null,
         bool? windowsExplorer = null, bool? windowsPowerShell = null,
-        int? magnification = null, int? popupSpeed = null, string? searchKey = null)
+        int? magnification = null, int? popupSpeed = null, string? searchKey = null, DockFinish? finish = null, ShellKeys? keys = null)
     {
         ArgumentNullException.ThrowIfNull(source);
 
@@ -108,6 +108,8 @@ public static class UserSettingsEditor
             topBarHidesWithQuickSettings: topBarHidesWithQuickSettings ?? source.TopBarHidesWithQuickSettings,
             topBarVolumePercent: topBarVolumePercent ?? source.TopBarVolumePercent,
             topBarDeviceRowLimit: topBarDeviceRowLimit ?? source.TopBarDeviceRowLimit,
+            keys: keys ?? source.Keys,
+            finish: finish ?? source.Finish,
             magnification: magnification ?? source.Magnification,
             popupSpeed: popupSpeed ?? source.PopupSpeed,
             searchKey: searchKey ?? source.SearchKey,

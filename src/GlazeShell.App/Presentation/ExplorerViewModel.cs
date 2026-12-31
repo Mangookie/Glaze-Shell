@@ -32,7 +32,6 @@ public sealed class ExplorerViewModel : INotifyPropertyChanged
 
     private readonly IFileSystemBrowser _browser;
     private readonly ISettingsManager _settings;
-    private readonly DispatcherQueue _dispatcher;
 
     internal sealed class FolderTab(string path)
     {
@@ -57,7 +56,10 @@ public sealed class ExplorerViewModel : INotifyPropertyChanged
         await LoadAsync();
     }
     private readonly Dictionary<string, ImageSource> _iconCache = new(StringComparer.OrdinalIgnoreCase);
-    private readonly HashSet<string> _iconRequested = new(StringComparer.OrdinalIgnoreCase);
+    private bool _closed;
+    private int _iconGeneration;
+    public void StopLoading() { _closed = true; _iconGeneration++; }
+    public void ReportOperation(string message) => StatusText = message;
     private readonly List<FileSystemEntry> _entries = [];
 
     private string _currentPath { get => ActiveTab.Path; set => ActiveTab.Path = value; }
@@ -89,7 +91,7 @@ public sealed class ExplorerViewModel : INotifyPropertyChanged
 
         _iconScale = scale;
         _iconCache.Clear();
-        _iconRequested.Clear();
+        foreach (var item in Items) item.Icon = null;
         LoadIcons();
     }
 
@@ -97,7 +99,7 @@ public sealed class ExplorerViewModel : INotifyPropertyChanged
     {
         _browser = browser ?? throw new ArgumentNullException(nameof(browser));
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
-        _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
+        ArgumentNullException.ThrowIfNull(dispatcher);
 
         _viewMode = _settings.GetSettings().ExplorerViewMode;
         _selectedSort = SortOptions[0];
@@ -465,6 +467,7 @@ public sealed class ExplorerViewModel : INotifyPropertyChanged
             return;
         }
 
+        _iconCache.Clear();
         _entries.Clear();
         _entries.AddRange(loaded);
 
@@ -472,7 +475,6 @@ public sealed class ExplorerViewModel : INotifyPropertyChanged
         RebuildItems();
     }
 
-    private ILookup<string, ExplorerItemViewModel>? _itemsByPath;
 
     private void RebuildItems()
     {
@@ -485,7 +487,7 @@ public sealed class ExplorerViewModel : INotifyPropertyChanged
             Items.Add(CreateItem(entry));
         }
 
-        _itemsByPath = Items.ToLookup(item => item.FullPath, StringComparer.OrdinalIgnoreCase);
+
         OnPropertyChanged(nameof(IsEmpty));
         UpdateStatus();
         LoadIcons();
@@ -531,47 +533,49 @@ public sealed class ExplorerViewModel : INotifyPropertyChanged
     /// </summary>
     private void LoadIcons()
     {
-        var size = IconSize;
-        foreach (var item in Items)
+        if (_closed) return;
+        var generation = ++_iconGeneration;
+        var queue = new Queue<ExplorerItemViewModel>(Items.Where(i => !i.HasIcon));
+        for (var i = 0; i < 4; i++) _ = ConsumeAsync();
+
+        async Task ConsumeAsync()
         {
-            var path = item.FullPath;
-
-            if (_iconCache.ContainsKey(path) || !_iconRequested.Add(path))
+            var size = IconSize;
+            while (generation == _iconGeneration && queue.TryDequeue(out var item))
             {
-                continue;
-            }
-
-            _ = Task.Run(() =>
-            {
-                var pixels = ShellIconProvider.TryReadExecutableIcon(path, size)
-                    ?? ShellIconProvider.TryGetIcon(path, size);
-
-                if (pixels is null)
+                var path = item.FullPath;
+                try
                 {
-                    return;
-                }
-
-                _ = _dispatcher.TryEnqueue(() =>
-                {
-                    if (size != IconSize) return;
-                    var source = IconBitmap.Create(pixels, size);
-
+                    ImageSource? source = null;
+                    if (!item.IsFolder && System.IO.Path.GetExtension(path).ToUpperInvariant() is
+                        ".PNG" or ".JPG" or ".JPEG" or ".WEBP" or ".BMP" or ".GIF" or ".MP4" or ".MOV")
+                    {
+                        try
+                        {
+                            var file = await global::Windows.Storage.StorageFile.GetFileFromPathAsync(path);
+                            using var thumb = await file.GetThumbnailAsync(global::Windows.Storage.FileProperties.ThumbnailMode.SingleItem, (uint)size);
+                            if (thumb is not null)
+                            {
+                                var bitmap = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage { DecodePixelWidth = size };
+                                await bitmap.SetSourceAsync(thumb);
+                                source = bitmap;
+                            }
+                        }
+                        catch (Exception ex) when (ex is not OutOfMemoryException) { source = null; }
+                    }
                     if (source is null)
                     {
-                        return;
+                        var pixels = await Task.Run(() => ShellIconProvider.TryReadExecutableIcon(path, size)
+                            ?? ShellIconProvider.TryGetIcon(path, size));
+                        if (pixels is not null) source = IconBitmap.Create(pixels, size);
                     }
-
+                    if (generation != _iconGeneration || source is null) continue;
+                    if (_iconCache.Count >= 512) _iconCache.Clear();
                     _iconCache[path] = source;
-
-                    if (_itemsByPath is { } currentItems)
-                    {
-                        foreach (var current in currentItems[path])
-                        {
-                            current.Icon = source;
-                        }
-                    }
-                });
-            });
+                    item.Icon = source;
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException) { continue; }
+            }
         }
     }
 

@@ -131,6 +131,7 @@ public sealed partial class ExplorerWindow : Window
         Activated -= OnActivated;
         Closed -= OnClosed;
         _settingsChanged.Dispose();
+        ViewModel.StopLoading();
 
         // Карточка предпросмотра не должна пережить окно, из которого открыта.
         _preview?.Close();
@@ -215,6 +216,17 @@ public sealed partial class ExplorerWindow : Window
         shelf.Click += (_, _) => ShelfWindow.AddPath(item.FullPath);
         flyout.Items.Add(shelf);
 
+        void FileAction(string text, Action run)
+        {
+            var command = new MenuFlyoutItem { Text = text };
+            command.Click += (_, _) => run();
+            flyout.Items.Add(command);
+        }
+        FileAction("Переименовать", () => EditName(item));
+        FileAction("Копировать", () => PrepareTransfer(item, true));
+        FileAction("Переместить", () => PrepareTransfer(item, false));
+        FileAction("В корзину", () => Recycle(item));
+        flyout.Items.Add(new MenuFlyoutSeparator());
         var copyPath = new MenuFlyoutItem { Text = "Копировать путь" };
         copyPath.Click += (_, _) => CopyPath(item.FullPath);
         flyout.Items.Add(copyPath);

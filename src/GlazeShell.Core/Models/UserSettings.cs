@@ -133,7 +133,7 @@ public sealed record UserSettings
         bool dockGroupsEdgeOverWindows = false, bool glazeTaskManagerEnabled = true,
         int taskManagerWidth = DefaultTaskManagerWidth, int taskManagerHeight = DefaultTaskManagerHeight,
         bool windowsExplorer = false, bool windowsPowerShell = false,
-        int magnification = 100, int popupSpeed = 100, string searchKey = "Ctrl+K")
+        int magnification = 100, int popupSpeed = 100, string searchKey = "Ctrl+K", DockFinish? finish = null, ShellKeys? keys = null)
     {
         Language = ModelValidation.Required(language, nameof(language));
         ActiveThemeId = ModelValidation.Optional(activeThemeId, nameof(activeThemeId));
@@ -176,6 +176,8 @@ public sealed record UserSettings
         TopBarVolumePercent = topBarVolumePercent;
         TopBarDeviceRowLimit = NormalizeDeviceRowLimit(topBarDeviceRowLimit);
         GlanceAppIcons = glanceAppIcons;
+        Keys = keys?.IsValid() == true ? keys : new();
+        Finish = finish?.Normalize() ?? new();
         Magnification = Math.Clamp(magnification, 0, 100);
         PopupSpeed = Math.Clamp(popupSpeed, 50, 200);
         SearchKey = searchKey is "Alt+Space" or "Ctrl+Shift+K" or "Off" ? searchKey : "Ctrl+K";
@@ -378,6 +380,8 @@ public sealed record UserSettings
     /// так же, как dock и слой рабочего стола.
     /// </summary>
     public bool GlanceAppIcons { get; }
+    public ShellKeys Keys { get; }
+    public DockFinish Finish { get; }
     public int Magnification { get; }
     public int PopupSpeed { get; }
     public string SearchKey { get; }

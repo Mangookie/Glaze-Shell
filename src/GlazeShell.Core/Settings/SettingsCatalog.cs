@@ -411,6 +411,30 @@ public static class SettingsCatalog
             Maximum: UserSettings.MaxTopBarDeviceRowLimit,
             Unit: "шт."),
 
+        new("dockBlur", DockPageId, "Размытие под Dock", "Использовать системный акрил при включённой прозрачности.",
+            ["акрил"], SettingKind.Toggle, settings => settings.Finish.Blur,
+            (settings, value) => UserSettingsEditor.With(settings, finish: settings.Finish with { Blur = AsBool(value) }), []),
+
+        new("dockRadius", DockPageId, "Скругление верхних углов", "Оформление фона Dock.",
+            ["стекло"], SettingKind.Range, settings => (double)settings.Finish.Radius,
+            (settings, value) => UserSettingsEditor.With(settings, finish: settings.Finish with { Radius = (int)Math.Round(AsDouble(value)) }),
+            [], Minimum: 0, Maximum: 40, Step: 1, Unit: "px"),
+
+        new("dockHighlight", DockPageId, "Яркость блика", "Оформление фона Dock.",
+            ["стекло"], SettingKind.Range, settings => (double)settings.Finish.Highlight,
+            (settings, value) => UserSettingsEditor.With(settings, finish: settings.Finish with { Highlight = (int)Math.Round(AsDouble(value)) }),
+            [], Minimum: 0, Maximum: 100, Step: 1, Unit: "%"),
+
+        new("dockShadow", DockPageId, "Размер внутренней тени", "Оформление фона Dock.",
+            ["стекло"], SettingKind.Range, settings => (double)settings.Finish.Shadow,
+            (settings, value) => UserSettingsEditor.With(settings, finish: settings.Finish with { Shadow = (int)Math.Round(AsDouble(value)) }),
+            [], Minimum: 0, Maximum: 12, Step: 1, Unit: "px"),
+
+        new("dockSaturation", DockPageId, "Насыщенность оттенка", "Оформление фона Dock.",
+            ["стекло"], SettingKind.Range, settings => (double)settings.Finish.Saturation,
+            (settings, value) => UserSettingsEditor.With(settings, finish: settings.Finish with { Saturation = (int)Math.Round(AsDouble(value)) }),
+            [], Minimum: 0, Maximum: 200, Step: 1, Unit: "%"),
+
         new("magnification", DockPageId, "Увеличение под курсором",
             "Интенсивность увеличения и подъёма значков Dock. Ноль отключает эффект.",
             ["увеличение", "масштаб", "zoom"], SettingKind.Range, settings => (double)settings.Magnification,

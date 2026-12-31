@@ -121,6 +121,13 @@ public partial class App : Application
     internal int PopupSpeed => _settingsManager?.GetSettings().PopupSpeed ?? 100;
     private string? _registeredSearchKey;
     private GlobalHotkey? _hotkey;
+    private readonly List<GlobalHotkey> _commands = [];
+    private void ClearCommands()
+    {
+        foreach (var command in _commands) command.Dispose();
+        _commands.Clear();
+    }
+
     private GlobalHotkey? _gestureHotkey;
     private GlobalHotkey? _desktopGestureHotkey;
 
@@ -202,6 +209,19 @@ public partial class App : Application
     private bool _eventSourcesStarted;
 
     private IDisposable? _settingsChangedSubscription;
+    private IDisposable? _screenSubscription;
+    private readonly Dictionary<string, DockWindow> _extraDocks = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, TopBarWindow> _extraBars = new(StringComparer.OrdinalIgnoreCase);
+    private bool _hideExtraDocks;
+    private bool _hideExtraBars;
+
+    private void CloseSecondaryPanels()
+    {
+        foreach (var panel in _extraDocks.Values.ToArray()) panel.Close();
+        foreach (var panel in _extraBars.Values.ToArray()) panel.Close();
+        _extraDocks.Clear();
+        _extraBars.Clear();
+    }
 
     /// <summary>
     /// Подписка на смену активного окна: системный поиск, открытый жестом в обход хука,
@@ -252,6 +272,7 @@ public partial class App : Application
         if (_commandLine.WatchdogProcessId is int watchdogProcessId)
         {
             RunWatchdog(watchdogProcessId);
+            Environment.Exit(0);
             return;
         }
 
@@ -265,7 +286,7 @@ public partial class App : Application
         _singleInstanceLease = SingleInstanceHelper.Acquire();
         if (_singleInstanceLease is null)
         {
-            SingleInstanceHelper.ActivateExistingInstance();
+            if (!_commandLine.Login) SingleInstanceHelper.ActivateExistingInstance();
             Environment.Exit(0);
             return;
         }
@@ -349,6 +370,8 @@ public partial class App : Application
         // Восстановление (I2): незавершённая прошлая сессия означает падение оболочки,
         // а несколько падений подряд включают безопасный режим.
         _safeMode = PrepareRecovery(store.RootDirectory, settings).IsSafeMode;
+        StartWatchdog();
+        if (_watchdog is null) _safeMode = true;
 
         _themeManager = CreateThemeManager(store, eventManager, settingsManager.GetSettings().ActiveThemeId);
 
@@ -662,12 +685,16 @@ public partial class App : Application
             {
                 _panelToggleUntil = DateTimeOffset.MinValue;
                 _topBar?.BeginPanelSwitch();
+                foreach (var extra in _extraBars.Values) extra.BeginPanelSwitch();
                 _dock?.BeginPanelSwitch();
+                foreach (var extra in _extraDocks.Values) extra.BeginPanelSwitch();
             };
             controller.PanelSwitchEnded += dismiss =>
             {
                 _topBar?.EndPanelSwitch(dismiss);
+                foreach (var extra in _extraBars.Values) extra.EndPanelSwitch(dismiss);
                 _dock?.EndPanelSwitch(dismiss);
+                foreach (var extra in _extraDocks.Values) extra.EndPanelSwitch(dismiss);
             };
             controller.PanelActivationFinished += succeeded =>
             {
@@ -692,6 +719,40 @@ public partial class App : Application
 
         void ToggleDesktopRequested(object? sender, EventArgs args) =>
             RunOnUiThread(ToggleDesktop);
+
+        void BindCommands()
+        {
+            ClearCommands();
+            if (_safeMode) return;
+            var keys = settingsManager.GetSettings().Keys;
+            void Bind(string key, Action action)
+            {
+                if (key == "Off") return;
+                var command = WorkspaceModule.Register(key);
+                if (command is null)
+                {
+                    _logger.Write(GlazeLogLevel.Warning, "Hotkey", $"Unavailable shortcut: {key}");
+                    return;
+                }
+                command.Pressed += (_, _) => RunOnUiThread(() =>
+                {
+                    if (!_safeMode && _commands.Contains(command)) action();
+                });
+                _commands.Add(command);
+            }
+            Bind(keys.Explorer, () => OpenExplorer(null));
+            Bind(keys.Settings, OpenSettings);
+            Bind(keys.Tasks, () => { _ = Task.Run(OpenTasksAsync); });
+            Bind(keys.Shelf, () => ShelfWindow.ShowShelf());
+            if (_topBar is null) return;
+            Bind(keys.Audio, () => _topBar?.OpenPanel("audio"));
+            Bind(keys.Network, () => _topBar?.OpenPanel("network"));
+            Bind(keys.Bluetooth, () => _topBar?.OpenPanel("bluetooth"));
+            Bind(keys.Clock, () => _topBar?.OpenPanel("clock"));
+            Bind(keys.Calendar, () => _topBar?.OpenPanel("calendar"));
+            Bind(keys.Quick, () => _topBar?.OpenPanel("quick"));
+            Bind(keys.Controls, () => _topBar?.OpenPanel("controls"));
+        }
 
         void ApplyStartMenu(bool enabled)
         {
@@ -723,9 +784,7 @@ public partial class App : Application
 
             if (_desktopGestureHotkey is null)
             {
-                _desktopGestureHotkey = GlobalHotkey.TryRegister(
-                    GlobalHotkey.Modifier.Control | GlobalHotkey.Modifier.Alt | GlobalHotkey.Modifier.NoRepeat,
-                    (uint)'D',
+                _desktopGestureHotkey = WorkspaceModule.Register(settingsManager.GetSettings().Keys.Desktop,
                     exception => _logger.Write(GlazeLogLevel.Error, "Gesture", "The desktop hotkey handler failed.", exception));
                 if (_desktopGestureHotkey is not null)
                 {
@@ -735,17 +794,15 @@ public partial class App : Application
 
             if (_gestureHotkey is null)
             {
-                _gestureHotkey = GlobalHotkey.TryRegister(
-                    GlobalHotkey.Modifier.Control | GlobalHotkey.Modifier.Alt | GlobalHotkey.Modifier.NoRepeat,
-                    (uint)'G',
+                _gestureHotkey = WorkspaceModule.Register(settingsManager.GetSettings().Keys.Menu,
                     exception => _logger.Write(GlazeLogLevel.Error, "Gesture", "The gesture hotkey handler failed.", exception));
                 if (_gestureHotkey is not null)
                 {
                     _gestureHotkey.Pressed += OnGestureHotkeyPressed;
                 }
-                else
+                else if (settingsManager.GetSettings().Keys.Menu != "Off")
                 {
-                    _logger.Write(GlazeLogLevel.Warning, "Gesture", "Ctrl+Alt+G could not be registered.");
+                    _logger.Write(GlazeLogLevel.Warning, "Gesture", "Menu shortcut unavailable.");
                 }
             }
         }
@@ -851,6 +908,7 @@ public partial class App : Application
                 _maximizeLayoutHover = null;
             }
             ApplyDock(!_safeMode && current.DockEnabled);
+            if (_safeMode) CloseSecondaryPanels();
             Workspaces?.SetActive(!_safeMode);
             ApplyStartMenu(!_safeMode && (current.TopBarEnabled || current.DockEnabled));
             window.UpdateShellCommands(_startMenu is not null, _topBar is not null, _gestureHotkey is not null);
@@ -882,6 +940,7 @@ public partial class App : Application
                 _desktopEdgeTransfer = null;
             }
             UpdateSearchHotkey();
+            BindCommands();
         }
 
         void RefreshDesktopAppearance(Core.Models.UserSettings current)
@@ -890,14 +949,66 @@ public partial class App : Application
             UpdateDesktopDockBounds();
         }
 
-        Workspaces = new WorkspaceModule(store.RootDirectory, settingsManager, monitorManager, (dock, bar) =>
+        string? dockScreen = null;
+        string? barScreen = null;
+        void SyncPanels()
         {
+            if (_safeMode || Workspaces is null || _screenSubscription is null) return;
+            var monitors = monitorManager.GetMonitors();
+            var primary = Core.Display.ShellPlacementResolver.SelectTarget(monitors)?.DeviceName;
+            string[] devices = monitors.Where(m => m.IsConnected).Select(m => m.DeviceName).ToArray();
+            var docks = Core.Display.PanelDisplays.Additional(devices, primary, dockScreen, _dock is null ? [] : Workspaces.ExtraDocks);
+            var bars = Core.Display.PanelDisplays.Additional(devices, primary, barScreen, _topBar is null ? [] : Workspaces.ExtraBars);
+            foreach (var device in _extraDocks.Keys.Except(docks, StringComparer.OrdinalIgnoreCase).ToArray())
+                if (_extraDocks.Remove(device, out var dock)) dock.Close();
+            foreach (var device in _extraBars.Keys.Except(bars, StringComparer.OrdinalIgnoreCase).ToArray())
+                if (_extraBars.Remove(device, out var bar)) bar.Close();
+            foreach (var device in docks)
+            {
+                if (_extraDocks.ContainsKey(device)) continue;
+                var panel = new DockWindow(settingsManager, discovery, launcher, windowManager, eventManager, monitorManager, themeApplicator, window);
+                _extraDocks.Add(device, panel);
+                panel.UseDisplay(device);
+                panel.StartRequested += OnDockStartRequested;
+                panel.WindowPreviewInvoked += OnDockWindowPreviewInvoked;
+                panel.SetTaskViewHidden(_taskViewVisible);
+                panel.SetOverviewVisible(_windowOverviewVisible && !_taskViewVisible);
+                panel.SetRuleHidden(_hideExtraDocks);
+            }
+            foreach (var device in bars)
+            {
+                if (_extraBars.ContainsKey(device)) continue;
+                var panel = new TopBarWindow(settingsManager, discovery, launcher, windowManager, eventManager, monitorManager, themeApplicator, window, store.RootDirectory);
+                _extraBars.Add(device, panel);
+                panel.UseDisplay(device);
+                panel.ExplorerRequested += (_, path) => OpenExplorer(path);
+                panel.HideRequested += (_, _) => { if (_trayIcon is not null) window.HideToTray(); };
+                panel.SetRuleHidden(_hideExtraBars);
+                panel.SetTaskViewMode(_taskViewVisible);
+                panel.SetOverviewVisible(_windowOverviewVisible && !_taskViewVisible);
+            }
+        }
+        _screenSubscription = eventManager.Subscribe<DisplayChanged>(_ => window.DispatcherQueue.TryEnqueue(SyncPanels));
+        Workspaces = new WorkspaceModule(store.RootDirectory, settingsManager, monitorManager, discovery, launcher,
+            () =>
+            {
+                _topBar?.ReloadSlots();
+                foreach (var extra in _extraBars.Values) extra.ReloadSlots();
+            }, (dock, bar) =>
+        {
+            dockScreen = dock;
+            barScreen = bar;
             _dock?.UseDisplay(dock);
             _topBar?.UseDisplay(bar);
-        }, hidden =>
+            SyncPanels();
+        }, (dock, bar) =>
         {
-            _dock?.SetSuppressed(hidden);
-            _topBar?.SetSuppressed(hidden);
+            _hideExtraDocks = dock;
+            _hideExtraBars = bar;
+            foreach (var extra in _extraDocks.Values) extra.SetRuleHidden(dock);
+            foreach (var extra in _extraBars.Values) extra.SetRuleHidden(bar);
+            _dock?.SetRuleHidden(dock);
+            _topBar?.SetRuleHidden(bar);
         });
         _applyUiMode = ApplyUiMode;
         ApplyUiMode();
@@ -906,7 +1017,6 @@ public partial class App : Application
         // Редкая клавиша восстановления (I2) и сторож: оба работают и в безопасном режиме,
         // потому что это единственный путь вернуть системный интерфейс.
         RegisterRecoveryHotkey(settings);
-        StartWatchdog();
 
         var appliedSettings = settingsManager.GetSettings();
         _settingsChangedSubscription = eventManager.Subscribe<SettingsChanged>(
@@ -914,6 +1024,16 @@ public partial class App : Application
             {
                 var current = settingsManager.GetSettings();
                 var impact = SettingsImpacts.Between(appliedSettings, current);
+                if (current.Keys != appliedSettings.Keys)
+                {
+                    _gestureHotkey?.Dispose();
+                    _desktopGestureHotkey?.Dispose();
+                    _gestureHotkey = _desktopGestureHotkey = null;
+                    ClearCommands();
+                    _appSwitcher?.RefreshShortcut();
+                    ApplyStartMenu(!_safeMode && (current.TopBarEnabled || current.DockEnabled));
+                    BindCommands();
+                }
                 if (current.SearchKey != appliedSettings.SearchKey) UpdateSearchHotkey();
                 appliedSettings = current;
                 if (impact.HasFlag(SettingsImpact.ShellIntegration)) ApplyUiMode();
@@ -977,7 +1097,7 @@ public partial class App : Application
                 "The tray icon could not be created; the main window will close the app as usual.");
         }
 
-        if (_desktopLayer is null || _trayIcon is null)
+        if ((_desktopLayer is null && !_commandLine.Login) || _trayIcon is null || _safeMode)
             window.Activate();
 
         // Baseline снимается после активации окна: время работы процесса в этом снимке —
@@ -1603,7 +1723,9 @@ public partial class App : Application
     {
         _windowOverviewVisible = visible;
         _topBar?.SetOverviewVisible(visible && !_taskViewVisible);
+        foreach (var extra in _extraBars.Values) extra.SetOverviewVisible(visible && !_taskViewVisible);
         _dock?.SetOverviewVisible(visible && !_taskViewVisible);
+        foreach (var extra in _extraDocks.Values) extra.SetOverviewVisible(visible && !_taskViewVisible);
     }
 
     internal bool TryToggleTaskView()
@@ -1619,7 +1741,9 @@ public partial class App : Application
         _taskViewVisible = visible;
         if (visible) _startMenu?.HideMenu();
         _topBar?.SetTaskViewMode(visible);
+        foreach (var extra in _extraBars.Values) extra.SetTaskViewMode(visible);
         _dock?.SetTaskViewHidden(visible);
+        foreach (var extra in _extraDocks.Values) extra.SetTaskViewHidden(visible);
     }
 
     private void RevealPanels()
@@ -1777,7 +1901,7 @@ public partial class App : Application
         }
     }
 
-    private static GlobalHotkey.Modifier ToGlobalModifiers(HotkeyModifiers modifiers)
+    internal static GlobalHotkey.Modifier ToGlobalModifiers(HotkeyModifiers modifiers)
     {
         var result = GlobalHotkey.Modifier.None;
 
@@ -1829,7 +1953,14 @@ public partial class App : Application
 
         // Горячая клавиша снимается до закрытия панели: иначе нажатие Ctrl K могло бы
         // прийти в уже закрывающееся окно.
+        TryShutdownStep("secondary panels", () =>
+        {
+            _screenSubscription?.Dispose();
+            _screenSubscription = null;
+            CloseSecondaryPanels();
+        });
         TryShutdownStep("workspaces", () => Workspaces?.Dispose());
+        TryShutdownStep("commands", ClearCommands);
         TryShutdownStep("hotkey", () =>
         {
             _hotkey?.Dispose();
@@ -1960,6 +2091,7 @@ public partial class App : Application
 
         TryShutdownStep("explorer", () =>
         {
+            PinnedPreview.CloseAll();
             ShelfWindow.CloseShelf();
             _explorer?.Close();
             _explorer = null;
@@ -2189,6 +2321,17 @@ public partial class App : Application
     /// слушателя, поэтому <see cref="TopBarWindow.FocusSearch"/> сам переключается на
     /// поток интерфейса.
     /// </summary>
+    internal static GlobalHotkey? RegisterSearchKey(string key, Action<Exception>? error = null)
+    {
+        var modifiers = key switch
+        {
+            "Ctrl+Shift+K" => GlobalHotkey.Modifier.Control | GlobalHotkey.Modifier.Shift,
+            "Alt+Space" => GlobalHotkey.Modifier.Alt,
+            _ => GlobalHotkey.Modifier.Control
+        };
+        return GlobalHotkey.TryRegister(modifiers | GlobalHotkey.Modifier.NoRepeat, key == "Alt+Space" ? 32u : (uint)'K', error);
+    }
+
     private void UpdateSearchHotkey()
     {
         if (_topBar is null)
@@ -2202,13 +2345,7 @@ public partial class App : Application
         _hotkey?.Dispose();
         _hotkey = null;
         if (key == "Off") return;
-        var modifiers = key switch
-        {
-            "Ctrl+Shift+K" => GlobalHotkey.Modifier.Control | GlobalHotkey.Modifier.Shift,
-            "Alt+Space" => GlobalHotkey.Modifier.Alt,
-            _ => GlobalHotkey.Modifier.Control
-        };
-        _hotkey = GlobalHotkey.TryRegister(modifiers | GlobalHotkey.Modifier.NoRepeat, key == "Alt+Space" ? 32u : (uint)'K',
+        _hotkey = RegisterSearchKey(key,
             exception => _logger.Write(GlazeLogLevel.Error, "Hotkey", "Search hotkey failed.", exception));
         _registeredSearchKey = key;
         if (_hotkey is not null) _hotkey.Pressed += OnHotkeyPressed;

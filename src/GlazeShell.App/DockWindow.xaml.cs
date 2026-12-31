@@ -41,7 +41,6 @@ public sealed partial class DockWindow : Window
     private const double ScrollInset = 8;
 
     /// <summary>Радиус капсулы dock (DESIGN §7.5: радиус 22).</summary>
-    private const int PillRadius = 22;
 
     /// <summary>
     /// Сильнее увеличиваем иконку, но оставляем её и отклик на клик в верхнем отступе.
@@ -302,6 +301,14 @@ public sealed partial class DockWindow : Window
         (_reveal > 0.5 || DateTimeOffset.UtcNow < _revealUntil);
 
     private bool _suppressed;
+    private bool _ruleHidden;
+
+    internal void SetRuleHidden(bool hidden)
+    {
+        if (_ruleHidden == hidden) return;
+        _ruleHidden = hidden;
+        SetSuppressed(hidden);
+    }
 
     /// <summary>
     /// Панель держится раскрытой независимо от активного окна. Нужно меню «Пуск» на
@@ -629,6 +636,7 @@ public sealed partial class DockWindow : Window
         var radius = DockGlassRadius / _deviceScale;
         DockSurface.Margin = new Thickness(0, DockGlassTop / _deviceScale, 0, 0);
         DockTint.CornerRadius = new CornerRadius(radius, radius, 0, 0);
+        DockEdge.CornerRadius = DockTint.CornerRadius;
         RefreshDockRegion();
     }
 
@@ -884,6 +892,7 @@ public sealed partial class DockWindow : Window
         var impact = Core.Settings.SettingsImpacts.Between(prior, changed.Settings);
         var repaint = (impact & (Core.Settings.SettingsImpact.DockMaterial | Core.Settings.SettingsImpact.Motion)) != 0;
         _dockMonochromeIcons = changed.Settings.DockMonochromeIcons;
+        if (prior.Finish.Radius != changed.Settings.Finish.Radius) ApplyDockFrame();
         if (repaint)
         {
             _themes.ApplyFromSettings(Root, Root, PanelSurface.Dock);
@@ -965,7 +974,18 @@ public sealed partial class DockWindow : Window
     private void PaintDockTint()
     {
         if (_closed) return;
-        _dockTintBrush.Color = AppPalette.WithAlpha(_dockTint, SystemBackdrop is PanelBackdrop { HasGlass: true }
+        var finish = _lastDockSettings.Finish;
+        var tint = _dockTint;
+        DockEdge.Visibility = _themes.HighContrast ? Visibility.Collapsed : Visibility.Visible;
+        if (!_themes.HighContrast)
+        {
+            var grey = .299 * tint.R + .587 * tint.G + .114 * tint.B;
+            byte Mix(byte channel) => (byte)Math.Clamp(Math.Round(grey + (channel - grey) * finish.Saturation / 100), 0, 255);
+            tint = global::Windows.UI.Color.FromArgb(tint.A, Mix(tint.R), Mix(tint.G), Mix(tint.B));
+            DockEdge.BorderThickness = new Thickness(0, finish.Highlight > 0 ? 1 : 0, 0, finish.Shadow);
+            DockGlint.Color = global::Windows.UI.Color.FromArgb((byte)(finish.Highlight * 2), 255, 255, 255);
+        }
+        _dockTintBrush.Color = AppPalette.WithAlpha(tint, SystemBackdrop is PanelBackdrop { HasGlass: true }
             ? _dockOpacity : byte.MaxValue);
     }
 
@@ -1114,10 +1134,10 @@ public sealed partial class DockWindow : Window
             _occupiedDockEdge.Reset(cursorAtEdge);
         }
 
-        var autoHide = tucked || footprintOccupied || (_ownForeground && _hideInOwnProcess) ||
+        var autoHide = _ruleHidden || tucked || footprintOccupied || (_ownForeground && _hideInOwnProcess) ||
             (_foreignForeground && (foreground == 0 || ShellForeground.IsTaskSwitchUi(foreground)));
 
-        if (desktop && !_overviewVisible && !_windowSwitch.Closing)
+        if (desktop && !_ruleHidden && !_overviewVisible && !_windowSwitch.Closing)
         {
             SetRevealTarget(1);
             return;
@@ -1417,7 +1437,7 @@ public sealed partial class DockWindow : Window
 
             var distance = Math.Abs(pointerX - center);
             var normalized = distance / sigma;
-            var influence = Math.Exp(-(normalized * normalized)) * (_lastDockSettings.Magnification / 100.0);
+            var influence = ShellActivity.ReduceEffects || ShellActivity.Saver ? 0 : Math.Exp(-(normalized * normalized)) * (_lastDockSettings.Magnification / 100.0);
             _targetScales[index] = 1.0 + (maxDelta * influence);
             _targetLifts[index] = HoverLift * _layoutScale * influence;
 

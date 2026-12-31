@@ -1,4 +1,4 @@
-param([switch]$PackageOnly, [switch]$Offline)
+param([switch]$PackageOnly, [switch]$Offline, [switch]$Candidate)
 $ErrorActionPreference = 'Stop'
 Push-Location (Split-Path $PSScriptRoot)
 try {
@@ -7,7 +7,7 @@ try {
     }
     $version = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version | Where-Object { $_ }
     $dist = 'artifacts\rc-publish'
-    $release = 'artifacts\release'
+    $release = if ($Candidate) { 'artifacts\candidate' } else { 'artifacts\release' }
     New-Item -ItemType Directory -Force $release | Out-Null
     if (!$PackageOnly) {
         & pwsh -NoProfile -File src/GlazeShell.TaskManager/build.ps1
@@ -36,7 +36,7 @@ try {
         & $wix extension add WixToolset.UI.wixext/5.0.2
         Confirm-ExitCode
     }
-    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /codepage:65001 /win32icon:src\GlazeShell.App\Assets\app.ico "/out:$dist\GlazeLauncher.exe" packaging\Launcher.cs
+    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /codepage:65001 /win32icon:src\GlazeShell.App\Assets\app.ico "/out:$dist\GlazeLauncher.exe" /reference:System.Web.Extensions.dll /reference:System.Net.Http.dll packaging\Launcher.cs packaging\Updates.cs
     Confirm-ExitCode
     Copy-Item packaging\Guide.txt,LICENSE -Destination $dist -Force
     $license = (Get-Content LICENSE) -join '\par '

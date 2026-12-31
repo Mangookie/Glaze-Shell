@@ -71,7 +71,7 @@ internal sealed class DockPreviewsWindow : Window
         _motion = new UiFrameLoop(DispatcherQueue, Render);
         _refresh = DispatcherQueue.CreateTimer();
         _refresh.Interval = TimeSpan.FromMilliseconds(SourceRefreshMilliseconds);
-        _refresh.Tick += (_, _) => { if (_opened) ApplyFrame(); };
+        _refresh.Tick += (_, _) => { if (_opened && !ShellActivity.Suspended) ApplyFrame(); };
         Closed += (_, _) => { _motion.Stop(); _refresh.Stop(); ClearCards(); };
     }
 
@@ -103,7 +103,7 @@ internal sealed class DockPreviewsWindow : Window
         var count = Math.Min(PageSize, windows.Count - startIndex);
         var bounds = monitor.Bounds;
         var paging = _selector is not null && windows.Count > PageSize;
-        var footer = paging ? SelectorFooter : 0;
+        var footer = paging ? SelectorFooter : _selector is null ? 32 : 0;
         var captions = windows.Skip(startIndex).Take(count).Select(window => DockPreviewCaption.ForWindow(window.Title, name)).ToArray();
         var captionSpace = captions.Any(caption => caption is not null) ? 24 : 0;
         var showClose = _selector is null;
@@ -226,6 +226,26 @@ internal sealed class DockPreviewsWindow : Window
             if (showClose)
                 AddCloseButton(window, identities[index], slotX + frame.SlotWidth - Math.Min(frame.SlotWidth, CloseControl),
                     headerY, Math.Min(frame.SlotWidth, CloseControl), primary, cardFill);
+
+            if (showClose)
+            {
+                var pin = new Button
+                {
+                    Content = "Поверх", Width = Math.Min(frame.SlotWidth, 96), Height = 26, MinHeight = 0,
+                    Padding = new Thickness(2), Background = cardFill, Foreground = primary,
+                    FontSize = 11, CornerRadius = new CornerRadius(10)
+                };
+                ToolTipService.SetToolTip(pin, "Закрепить миниатюру и открыть управление воспроизведением");
+                pin.Click += (_, _) =>
+                {
+                    if (!_opened || _closing || !cardIdentity.Exists || cardIdentity.IsCaptureExcluded) return;
+                    PinnedPreview.Open(window, cardIdentity);
+                    ClosePreviews(immediate: true);
+                };
+                Canvas.SetLeft(pin, slotX + (frame.SlotWidth - pin.Width) / 2);
+                Canvas.SetTop(pin, cardY + rowHeight + captionSpace + 3);
+                _surface.Children.Add(pin);
+            }
 
             var inset = Math.Min(2, Math.Min(cardWidth, cardHeight) / 4);
             var media = new PixelRect(Pixels(x + inset), Pixels(y + inset),

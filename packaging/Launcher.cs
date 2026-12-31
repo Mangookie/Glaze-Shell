@@ -4,8 +4,9 @@ using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
 
-internal sealed class Launcher : Form
+internal sealed partial class Launcher : Form
 {
+    private const string Preferences = @"Software\GlazeShell\Preferences";
     private static readonly string Root = AppDomain.CurrentDomain.BaseDirectory;
     private static readonly string Shell = Path.Combine(Root, "GlazeShell.exe");
     private static readonly string Startup = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "Glaze Shell (Startup).lnk");
@@ -47,11 +48,19 @@ internal sealed class Launcher : Form
                 if (startup.Checked)
                 {
                     link.TargetPath = Shell;
-                    link.Arguments = "";
+                    link.Arguments = "--login";
                     link.WorkingDirectory = Root;
                     link.Save();
                 }
                 else File.Delete(Startup);
+                if (string.Equals(Root.TrimEnd('\\'), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Glaze Shell"), StringComparison.OrdinalIgnoreCase))
+                {
+                    using (var preferences = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(Preferences))
+                    {
+                        if (startup.Checked) preferences.DeleteValue("DisableStartup", false);
+                        else preferences.SetValue("DisableStartup", "yes");
+                    }
+                }
             }
             catch (Exception ex) { startup.Checked = File.Exists(Startup); MessageBox.Show(ex.Message, Text); }
         };
@@ -59,6 +68,27 @@ internal sealed class Launcher : Form
         var help = new LinkLabel { Left = 31, Top = 323, AutoSize = true, Text = "Инструкция и сочетания клавиш" };
         help.LinkClicked += delegate { Run(Path.Combine(Environment.SystemDirectory, "notepad.exe"), "\"" + Path.Combine(Root, "Guide.txt") + "\""); };
         Controls.Add(help);
+        var releases = new LinkLabel { Left = 300, Top = 323, AutoSize = true, Text = "Обновления" };
+        releases.LinkClicked += async delegate { await UpdateAsync(releases, false); };
+        if (Installed)
+        {
+            ClientSize = new Size(460, 405);
+            var automatic = new CheckBox { Text = "Обновлять при открытии лаунчера", AutoSize = true,
+                Left = 31, Top = 359, Checked = AutoUpdate };
+            automatic.Click += delegate
+            {
+                try
+                {
+                    using (var preferences = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(Preferences))
+                        preferences.SetValue("AutoUpdate", automatic.Checked ? "yes" : "no");
+                }
+                catch (Exception ex) { automatic.Checked = AutoUpdate; MessageBox.Show(ex.Message, Text); }
+            };
+            Controls.Add(automatic);
+            Shown += async delegate { if (automatic.Checked) await UpdateAsync(releases, true); };
+        }
+        Controls.Add(releases);
+        if (File.Exists(Shell)) Text += "  " + FileVersionInfo.GetVersionInfo(Shell).FileVersion;
     }
 
     private void Add(string title, int y, string args, bool primary)

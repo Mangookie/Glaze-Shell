@@ -115,14 +115,7 @@ public sealed class AppSwitcherController : IDisposable
         if (_disposed) return false;
 
         SetAltTabEnabled(replaceAltTab);
-        _overviewHotkey = GlobalHotkey.TryRegister(
-            GlobalHotkey.Modifier.Control | GlobalHotkey.Modifier.Alt | GlobalHotkey.Modifier.NoRepeat,
-            (uint)'O',
-            exception => _logger.Write(GlazeLogLevel.Error, "Overview", "The overview hotkey failed.", exception));
-        if (_overviewHotkey is { } hotkey)
-            hotkey.Pressed += OnOverviewHotkeyPressed;
-        else
-            _logger.Write(GlazeLogLevel.Warning, "Overview", "Ctrl+Alt+O could not be registered.");
+        RefreshShortcut();
         _ = Task.Run(_provider.Warm);
         _ = _dispatcher.TryEnqueue(DispatcherQueuePriority.Low, () => Invoke(() =>
         {
@@ -200,6 +193,16 @@ public sealed class AppSwitcherController : IDisposable
                 EndSession(null, resetHook: false);
             BeginSwitch(backwards, started: started);
         });
+    }
+
+    internal void RefreshShortcut()
+    {
+        _overviewHotkey?.Dispose();
+        var key = _settings.GetSettings().Keys.Overview;
+        _overviewHotkey = WorkspaceModule.Register(key,
+            exception => _logger.Write(GlazeLogLevel.Error, "Overview", "The overview hotkey failed.", exception));
+        if (_overviewHotkey is { } hotkey) hotkey.Pressed += OnOverviewHotkeyPressed;
+        else if (key != "Off") _logger.Write(GlazeLogLevel.Warning, "Overview", $"Unavailable shortcut: {key}");
     }
 
     private void OnOverviewHotkeyPressed(object? sender, EventArgs args) => ToggleTaskView();

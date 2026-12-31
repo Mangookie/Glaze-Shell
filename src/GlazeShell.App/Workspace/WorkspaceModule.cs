@@ -1,4 +1,6 @@
 using System.IO;
+using GlazeShell.Core.Workspaces;
+using GlazeShell.Data.Persistence;
 using System.Text.Json;
 using GlazeShell.Core.Interfaces;
 using GlazeShell.Core.Models;
@@ -9,92 +11,94 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace GlazeShell.App;
 
-internal sealed class WorkspaceModule : IDisposable
+internal sealed partial class WorkspaceModule : IDisposable
 {
     private sealed record Space(string Name, SavedPlacement[] Windows, ThemeMode Mode, string? Accent,
-        string[] Pins, string[] Folders, int Size, int DockGlass, int BarGlass, bool DockMatte, bool BarMatte);
+        string[] Pins, string[] Folders, int Size, int DockGlass, int BarGlass, bool DockMatte, bool BarMatte,
+        string? BaseColor = null, bool? Wallpaper = null, QuickAccessLayout? Slots = null, bool Quiet = false,
+        string? Dock = null, string? Bar = null, int Magnification = 100, int PopupSpeed = 100, DockFinish? Finish = null, bool? Transparency = null);
 
-    private sealed record Config(List<Space> Spaces, bool Presentation, bool Saver, string Process, string? Dock = null, string? Bar = null);
-    private readonly string _file;
+    private sealed record Config(List<Space> Spaces, bool Presentation, bool Saver, string Process, string? Dock = null, string? Bar = null,
+        AutomationRule[]? Rules = null, bool Quiet = false, bool PauseRules = false, string[]? ExtraDocks = null, string[]? ExtraBars = null);
+    internal IReadOnlyList<string> ExtraDocks => _config.ExtraDocks ?? [];
+    internal IReadOnlyList<string> ExtraBars => _config.ExtraBars ?? [];
+    private readonly WorkspaceStore _store;
+    private readonly QuickAccessStore _slots;
+    private readonly IApplicationManager _catalog;
+    private readonly IApplicationLauncher _launcher;
+    private readonly Action _reloadSlots;
     private readonly ISettingsManager _settings;
-    private readonly Action<bool> _hide;
+    private readonly Action<bool, bool> _hide;
     private readonly IMonitorManager _monitors;
     private readonly Action<string?, string?> _place;
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
     private Config _config = new([], false, false, "");
-    private bool _hidden;
+    private IDisposable? _activity;
     private bool _active;
     private bool _invalid;
 
     internal WorkspaceModule(string directory, ISettingsManager settings, IMonitorManager monitors,
-        Action<string?, string?> place, Action<bool> hide)
+        IApplicationManager catalog, IApplicationLauncher launcher, Action reloadSlots,
+        Action<string?, string?> place, Action<bool, bool> hide)
     {
         _settings = settings;
         _monitors = monitors;
         _place = place;
         _hide = hide;
-        _file = Path.Combine(directory, "spaces.json");
+        _catalog = catalog;
+        _launcher = launcher;
+        _reloadSlots = reloadSlots;
+        _slots = new(directory);
+        _store = new(directory);
         try
         {
-            if (File.Exists(_file))
+            if (_store.Read() is { } input)
             {
-                using var input = File.OpenRead(_file);
-                if (input.Length > 1024 * 1024) throw new InvalidDataException();
                 var config = JsonSerializer.Deserialize<Config>(input);
                 if (config?.Spaces is not { Count: <= 20 } || config.Process is null ||
+                    config.Rules is { Length: > 32 } || config.Rules?.Any(r => r is null || !r.IsValid()) == true ||
                     config.Spaces.Any(s => s?.Windows is null || s.Pins is null || s.Folders is null ||
+                        s.Windows.Length > 100 || s.Windows.Any(w => w is null || string.IsNullOrWhiteSpace(w.Application)) ||
+                        s.Slots?.IsValid() == false ||
                         string.IsNullOrWhiteSpace(s.Name) || !Enum.IsDefined(s.Mode))) throw new InvalidDataException();
                 _config = config;
             }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException or PersistenceException)
         {
             _invalid = true;
         }
         _timer.Tick += Tick;
     }
 
+    private void PlaceCurrent()
+    {
+        var selected = _config.Spaces.FirstOrDefault(s => s.Name == _plan.Space);
+        if (selected is null) _place(_config.Dock, _config.Bar);
+        else _place(selected.Dock, selected.Bar);
+    }
+
     internal void SetActive(bool active)
     {
         _active = active;
-        if (active) _place(_config.Dock, _config.Bar);
-        _timer.Stop();
-        if (active && (_config.Presentation || _config.Saver || _config.Process.Length > 0)) _timer.Start();
-        Tick(null, EventArgs.Empty);
-    }
-
-    private void Tick(object? sender, object args)
-    {
-        ShellActivity.Refresh();
-        var hidden = _active && ((_config.Presentation && ShellActivity.Presentation) ||
-            (_config.Saver && ShellActivity.Saver) || MatchesProcess());
-        if (hidden == _hidden) return;
-        _hidden = hidden;
-        _hide(hidden);
-    }
-
-    private bool MatchesProcess()
-    {
-        if (_config.Process.Length == 0 || !OverlayWindow.TryGetForegroundWindow(out _, out var pid)) return false;
-        try
+        _revision++;
+        _activity?.Dispose();
+        _activity = null;
+        if (active)
         {
-            using var process = System.Diagnostics.Process.GetProcessById((int)pid);
-            return process.ProcessName.Equals(_config.Process, StringComparison.OrdinalIgnoreCase);
+            _hide(_plan.Actions.HasFlag(RuleAction.HideDock), _plan.Actions.HasFlag(RuleAction.HideBar));
+            PlaceCurrent();
         }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
-        {
-            return false;
-        }
+        if (active && !_config.PauseRules && (_config.Presentation || _config.Saver || _config.Process.Length > 0 || _config.Rules?.Length > 0))
+            _activity = ShellActivity.Track(_timer.Start, _timer.Stop);
+        if (_activity is null) ApplyPlan(default, null);
+        else Tick(null, EventArgs.Empty);
     }
 
     private void Save(Config config)
     {
         if (_invalid) throw new InvalidDataException();
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(config);
-        if (bytes.Length > 1024 * 1024) throw new InvalidDataException();
-        var temp = _file + "." + Guid.NewGuid().ToString("N");
-        using (var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write)) output.Write(bytes);
-        File.Move(temp, _file, true);
+        _store.Save(JsonSerializer.Serialize(config));
         _config = config;
         SetActive(_active);
     }
@@ -124,6 +128,15 @@ internal sealed class WorkspaceModule : IDisposable
             };
             parent.Children.Add(button);
         }
+        var quiet = new CheckBox { Content = "Без всплывающих уведомлений Glaze", IsChecked = _config.Quiet };
+        var includeSlots = new CheckBox { Content = "Сохранить также слоты быстрого доступа" };
+        panel.Children.Add(quiet);
+        Add(panel, "Применить режим уведомлений", () =>
+        {
+            Save(_config with { Quiet = quiet.IsChecked == true });
+            status.Text = "Режим уведомлений Glaze сохранён.";
+        });
+        panel.Children.Add(includeSlots);
         Add(panel, "Сохранить текущее окружение", () =>
         {
             var title = name.Text.Trim();
@@ -134,31 +147,77 @@ internal sealed class WorkspaceModule : IDisposable
                 return;
             }
             var s = _settings.GetSettings();
+            QuickAccessLayout? slots = null;
+            if (includeSlots.IsChecked == true)
+            {
+                var saved = _slots.Load();
+                if (saved.ReadOnly) throw new InvalidDataException();
+                slots = saved.Layout;
+            }
             var space = new Space(title, WorkspaceWindows.Capture(), s.ThemeMode, s.AccentId,
                 s.DockPinnedApps.ToArray(), s.ExplorerFavorites.ToArray(), s.DockSizePercent,
-                s.DockTransparency, s.TopBarTransparency, s.DockMatte, s.TopBarMatte);
+                s.DockTransparency, s.TopBarTransparency, s.DockMatte, s.TopBarMatte, s.BaseColorId,
+                s.GlazeWallpaperEnabled, slots, quiet.IsChecked == true, _config.Dock, _config.Bar,
+                s.Magnification, s.PopupSpeed, s.Finish, s.TransparencyEnabled);
             Save(_config with { Spaces = [.. _config.Spaces, space] });
             Refresh();
             name.Text = "";
             status.Text = $"Сохранено окон · {space.Windows.Length}";
         });
         panel.Children.Add(select);
+        Add(panel, "Применить только оформление", () =>
+        {
+            if (select.SelectedIndex < 0) return;
+            var current = _settings.GetSettings();
+            var style = _config.Spaces[select.SelectedIndex] with
+            {
+                Pins = current.DockPinnedApps.ToArray(), Folders = current.ExplorerFavorites.ToArray()
+            };
+            _settings.SetSettings(ApplyStyle(current, style));
+            status.Text = "Оформление применено.";
+        });
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         panel.Children.Add(actions);
-        Add(actions, "Восстановить", () =>
+        var reopen = new CheckBox { Content = "Запустить отсутствующие программы из каталога" };
+        var replaceSlots = new CheckBox { Content = "Заменить текущие слоты сохранёнными" };
+        panel.Children.Add(reopen);
+        panel.Children.Add(replaceSlots);
+        var apply = new Button { Content = "Восстановить" };
+        actions.Children.Add(apply);
+        apply.Click += async (_, _) =>
         {
-            if (!_active || select.SelectedIndex < 0) { status.Text = "Выберите окружение вне безопасного режима."; return; }
+            if (!_active || select.SelectedIndex < 0 || _restoring)
+            {
+                status.Text = "Выберите окружение вне безопасного режима.";
+                return;
+            }
             var s = _config.Spaces[select.SelectedIndex];
-            _settings.SetSettings(UserSettingsEditor.With(_settings.GetSettings(), themeMode: s.Mode,
-                accentId: s.Accent, clearAccent: s.Accent is null, dockPinnedApps: s.Pins, explorerFavorites: s.Folders,
-                dockSizePercent: s.Size, dockTransparency: s.DockGlass, topBarTransparency: s.BarGlass,
-                dockMatte: s.DockMatte, topBarMatte: s.BarMatte));
-            status.Text = $"Перемещено окон · {WorkspaceWindows.Restore(s.Windows)} из {s.Windows.Length}";
-        });
+            _restoring = true;
+            apply.IsEnabled = false;
+            try
+            {
+                if (replaceSlots.IsChecked == true && s.Slots is not null)
+                {
+                    if (_slots.Load().ReadOnly) throw new InvalidDataException();
+                    _slots.Save(s.Slots);
+                    _reloadSlots();
+                }
+                Save(_config with { Quiet = s.Quiet, Dock = s.Dock, Bar = s.Bar });
+                _settings.SetSettings(ApplyStyle(_settings.GetSettings(), s));
+                var started = reopen.IsChecked == true ? await LaunchMissingAsync(s) : 0;
+                if (!_active) return;
+                var count = WorkspaceWindows.Restore(s.Windows);
+                status.Text = $"Перемещено окон · {count} из {s.Windows.Length}. Запущено приложений · {started}";
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { status.Text = "Не удалось восстановить все элементы."; }
+            finally { _restoring = false; apply.IsEnabled = true; }
+        };
         Add(actions, "Удалить", () =>
         {
             if (select.SelectedIndex < 0) return;
-            Save(_config with { Spaces = _config.Spaces.Where((_, i) => i != select.SelectedIndex).ToList() });
+            var deleted = _config.Spaces[select.SelectedIndex].Name;
+            Save(_config with { Spaces = _config.Spaces.Where((_, i) => i != select.SelectedIndex).ToList(),
+                Rules = _config.Rules?.Where(r => r.Space != deleted).ToArray() });
             Refresh();
             status.Text = "Окружение удалено";
         });
@@ -189,6 +248,28 @@ internal sealed class WorkspaceModule : IDisposable
         }
         var dock = Pick("Экран Dock", _config.Dock);
         var bar = Pick("Экран верхней панели", _config.Bar);
+        var extras = new List<(string Device, CheckBox Dock, CheckBox Bar)>();
+        foreach (var screen in screens)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            var extraDock = new CheckBox { Content = "Dock", IsChecked = ExtraDocks.Contains(screen) };
+            var extraBar = new CheckBox { Content = "Верхняя панель", IsChecked = ExtraBars.Contains(screen) };
+            panel.Children.Add(new TextBlock { Text = $"Дополнительные панели · {screen}" });
+            row.Children.Add(extraDock);
+            row.Children.Add(extraBar);
+            panel.Children.Add(row);
+            extras.Add((screen, extraDock, extraBar));
+        }
+        Add(panel, "Применить дополнительные панели", () =>
+        {
+            if (!_active || extras.Count == 0) return;
+            Save(_config with
+            {
+                ExtraDocks = [.. ExtraDocks.Except(screens), .. extras.Where(e => e.Dock.IsChecked == true).Select(e => e.Device)],
+                ExtraBars = [.. ExtraBars.Except(screens), .. extras.Where(e => e.Bar.IsChecked == true).Select(e => e.Device)]
+            });
+            status.Text = "На целевом экране вторая копия панели не создаётся.";
+        });
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         panel.Children.Add(buttons);
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
@@ -198,7 +279,7 @@ internal sealed class WorkspaceModule : IDisposable
         {
             if (!timer.IsEnabled) return;
             timer.Stop();
-            _place(_config.Dock, _config.Bar);
+            PlaceCurrent();
         }
         timer.Tick += (_, _) => Revert();
         Add(buttons, "Проба на 15 секунд", () =>
@@ -219,7 +300,7 @@ internal sealed class WorkspaceModule : IDisposable
         });
         try
         {
-            await new ContentDialog { XamlRoot = root, Title = "Окружения и правила", CloseButtonText = "Готово",
+            await new ContentDialog { XamlRoot = root, Title = "Окружения и экраны", CloseButtonText = "Готово",
                 Content = new ScrollViewer { Content = panel, MaxHeight = 480 } }.ShowAsync();
         }
         finally { Revert(); }
@@ -227,7 +308,11 @@ internal sealed class WorkspaceModule : IDisposable
 
     public void Dispose()
     {
-        _timer.Stop();
+        _activity?.Dispose();
+        _activity = null;
         _timer.Tick -= Tick;
+        _revision++;
+        _active = false;
+        ApplyPlan(default, null);
     }
 }

@@ -53,7 +53,7 @@ public sealed partial class DockWindow
         get
         {
             var glass = DockGlassRect;
-            return Math.Clamp((int)Math.Round(PillRadius * _layoutScale * _deviceScale),
+            return Math.Clamp((int)Math.Round(_lastDockSettings.Finish.Radius * _layoutScale * _deviceScale),
                 0, Math.Max(0, Math.Min(glass.Width, glass.Height) / 2));
         }
     }

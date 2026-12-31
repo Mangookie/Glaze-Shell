@@ -65,6 +65,12 @@ public sealed partial class NetworkPanelWindow : Window
     {
         _themes = themes ?? throw new ArgumentNullException(nameof(themes));
         InitializeComponent();
+        Root.KeyDown += (_, args) =>
+        {
+            if (args.Handled || args.Key != global::Windows.System.VirtualKey.Escape || !IsOpenOrOpening) return;
+            args.Handled = true;
+            ClosePanel();
+        };
         _adaptiveHeight = new AdaptivePopupHeight(this, AdaptiveContent, Root.Padding, () => _themes.ReduceMotion);
         AppWindow.IsShownInSwitchers = false;
 

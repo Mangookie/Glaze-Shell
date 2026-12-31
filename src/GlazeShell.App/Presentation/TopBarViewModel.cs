@@ -53,6 +53,7 @@ public sealed class TopBarViewModel : INotifyPropertyChanged, IDisposable
     private readonly GlanceSearchCatalog _catalog;
     private readonly DispatcherQueue _dispatcher;
     private readonly IDisposable _foregroundChanged;
+    private readonly IDisposable _activity;
     private readonly DispatcherQueueTimer _timer;
 
     /// <summary>Быстрый опрос громкости для всплывающего индикатора.</summary>
@@ -284,17 +285,17 @@ public sealed class TopBarViewModel : INotifyPropertyChanged, IDisposable
 
         _timer = _dispatcher.CreateTimer();
         _timer.Interval = RefreshInterval;
-        _timer.Tick += (_, _) => RefreshClockAndStatus();
+        _timer.Tick += (_, _) => { if (!ShellActivity.Suspended) RefreshClockAndStatus(); };
 
-        _timer.Start();
 
         // Громкость опрашивается чаще: индикатор должен появляться сразу после
         // нажатия клавиш мультимедиа, а не через секунду.
         QuickSettings.TrackVolumeAlways = true;
         _volumeTimer = _dispatcher.CreateTimer();
         _volumeTimer.Interval = VolumeRefreshInterval;
-        _volumeTimer.Tick += (_, _) => QuickSettings.RefreshVolume();
-        _volumeTimer.Start();
+        _volumeTimer.Tick += (_, _) => { if (!ShellActivity.Suspended) QuickSettings.RefreshVolume(); };
+        _activity = ShellActivity.Track(() => { _timer.Start(); _volumeTimer.Start(); },
+            () => { _timer.Stop(); _volumeTimer.Stop(); });
 
         RefreshClockAndStatus();
     }
@@ -854,8 +855,7 @@ public sealed class TopBarViewModel : INotifyPropertyChanged, IDisposable
     {
         _disposed = true;
         _searchGeneration++;
-        _timer.Stop();
-        _volumeTimer.Stop();
+        _activity.Dispose();
         _foregroundChanged.Dispose();
         QuickSettings.Dispose();
         if (!_statusReading) _gpu?.Dispose();

@@ -123,6 +123,18 @@ public sealed partial class QuickAccessWindow
 
     private QuickAccessSlot? CurrentSlot => _editSlot is not null ? null : _layout.Slots.FirstOrDefault(slot => slot.Number == _layout.SelectedSlot);
 
+    internal void ReloadSlots()
+    {
+        if (!_loaded || RunningMode || _closed) return;
+        ++_viewVersion;
+        ClosePanel(immediate: true);
+        StopShelfPreview();
+        ReleaseAllWebsiteTabs();
+        _editSlot = null;
+        (_layout, _readOnly) = _store.Load();
+        RenderShelf();
+    }
+
     private bool StoreShelf(QuickAccessLayout layout)
     {
         if (_readOnly)

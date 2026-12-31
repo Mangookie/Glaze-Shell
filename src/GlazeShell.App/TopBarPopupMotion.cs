@@ -28,7 +28,7 @@ internal static class TopBarPopupMotion
             Running.Remove(element);
         }
 
-        if (reduceMotion)
+        if (reduceMotion || ShellActivity.ReduceEffects || ShellActivity.Saver)
         {
             element.Opacity = 1;
             element.RenderTransform = null;

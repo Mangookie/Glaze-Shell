@@ -1,3 +1,4 @@
+using GlazeShell.Core.Workspaces;
 using GlazeShell.Windows.WindowManagement;
 using Microsoft.UI.Xaml;
 using Windows.System.Power;
@@ -6,11 +7,46 @@ namespace GlazeShell.App;
 
 internal static class ShellActivity
 {
+    private sealed class Registration(ModuleLifetime module) : IDisposable
+    {
+        public void Dispose()
+        {
+            Modules.Remove(module);
+            module.Dispose();
+            if (Modules.Count == 0) Observer.Stop();
+        }
+    }
+
+    private static readonly HashSet<ModuleLifetime> Modules = [];
+    private static readonly DispatcherTimer Observer = new() { Interval = TimeSpan.FromSeconds(1) };
+
+    static ShellActivity() => Observer.Tick += (_, _) => Refresh();
+
+    internal static IDisposable Track(Action start, Action stop)
+    {
+        Refresh();
+        var module = new ModuleLifetime(start, stop);
+        module.Initialize();
+        if (!_unavailable) module.Start();
+        Modules.Add(module);
+        if (!Observer.IsEnabled) Observer.Start();
+        return new Registration(module);
+    }
+
     private static long _refresh;
     private static bool _unavailable;
     private static int _minimum;
+    internal static bool Presenting { get; private set; }
+    internal static bool OnBattery { get; private set; }
+    internal static bool Quiet { get; set; }
+    internal static bool ReduceEffects { get; set; }
     internal static bool Presentation { get; private set; }
     internal static bool Saver { get; private set; }
+
+    internal static bool Suspended
+    {
+        get { Refresh(); return _unavailable; }
+    }
 
     internal static bool Pause(DispatcherTimer timer)
     {
@@ -25,11 +61,25 @@ internal static class ShellActivity
         if (Environment.TickCount64 < _refresh) return;
         _refresh = Environment.TickCount64 + 750;
         var state = WorkspaceWindows.Activity();
-        _unavailable = state.Unavailable;
+        if (_unavailable != state.Unavailable)
+        {
+            _unavailable = state.Unavailable;
+            foreach (var module in Modules.ToArray())
+            {
+                if (_unavailable) module.Suspend();
+                else if (module.State == ModuleState.Ready) module.Start();
+                else module.Resume();
+            }
+        }
         Presentation = state.Busy;
-        try { Saver = PowerManager.EnergySaverStatus == EnergySaverStatus.On; }
+        Presenting = state.Presenting;
+        try
+        {
+            OnBattery = PowerManager.BatteryStatus == BatteryStatus.Discharging;
+            Saver = PowerManager.EnergySaverStatus == EnergySaverStatus.On;
+        }
         catch (System.Runtime.InteropServices.COMException) { Saver = false; }
-        _minimum = state.Idle ? 350 : Presentation ? 200 : Saver ? 140 : 0;
+        _minimum = state.Idle ? 350 : Presentation ? 200 : Saver || ReduceEffects ? 140 : 0;
     }
 
     internal static TimeSpan Delay(TimeSpan normal) =>

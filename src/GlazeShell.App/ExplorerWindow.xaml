@@ -11,7 +11,7 @@
     <Grid
         x:Name="Root"
         Background="{StaticResource GlazeBackgroundBrush}"
-        UseLayoutRounding="True">
+        UseLayoutRounding="True" KeyDown="OnExplorerKey">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -149,7 +149,19 @@
                     <StackPanel x:Name="FolderTabs" Orientation="Horizontal" Spacing="6" />
                 </ScrollViewer>
                 <Button Grid.Column="1" Content="＋" Click="OnNewTab" AutomationProperties.Name="Новая вкладка" />
-                <Button Grid.Column="2" Content="Полка" Click="OnShelf" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                    <Button Content="Полка" Click="OnShelf" />
+                    <Button Content="Файлы">
+                        <Button.Flyout>
+                            <MenuFlyout>
+                                <MenuFlyoutItem Text="Создать папку" Click="OnCreateFolder" />
+                                <MenuFlyoutItem Text="Вставить" KeyboardAcceleratorTextOverride="Ctrl+V" Click="OnPaste" />
+                                <MenuFlyoutItem Text="Отменить операцию" KeyboardAcceleratorTextOverride="Ctrl+Z" Click="OnUndo" />
+                                <MenuFlyoutItem Text="Открыть корзину" Click="OnRecycle" />
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                </StackPanel>
             </Grid>
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>

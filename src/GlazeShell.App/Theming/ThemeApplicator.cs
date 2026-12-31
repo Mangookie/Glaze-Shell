@@ -474,7 +474,7 @@ public sealed class ThemeApplicator
     public SystemBackdrop? CreatePanelBackdrop(PanelSurface surface, Color? tintOverride = null, Action? materialChanged = null,
         bool bindClientBrushFirst = false)
     {
-        if (HighContrast || !TransparencyEnabled || !PanelBackdrop.IsSupported())
+        if (HighContrast || !TransparencyEnabled || (surface == PanelSurface.Dock && !_settings.GetSettings().Finish.Blur) || !PanelBackdrop.IsSupported())
         {
             return null;
         }
@@ -493,7 +493,7 @@ public sealed class ThemeApplicator
     {
         if (window.SystemBackdrop is PanelBackdrop current)
         {
-            if (!HighContrast && TransparencyEnabled)
+            if (!HighContrast && TransparencyEnabled && (surface != PanelSurface.Dock || _settings.GetSettings().Finish.Blur))
             {
                 var (tint, transparency) = PanelMaterial(surface, tintOverride);
                 current.UpdateMaterial(tint, 1 - transparency / 100.0);

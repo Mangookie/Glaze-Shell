@@ -10,6 +10,7 @@ namespace GlazeShell.App;
 
 public sealed partial class TopBarWindow
 {
+    internal void ReloadSlots() => _quickAccess.ReloadSlots();
     private QuickAccessWindow _quickAccess = null!;
     private QuickAccessWindow? _runningAppsPanel;
     private Func<QuickAccessWindow> _createQuickAccess = null!;
